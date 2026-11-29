@@ -4,6 +4,9 @@
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"AbstractContainerScreenAccess",
+		"AdvancementToastMixin",
+		"AdvancementWidgetMixin",
+		"AdvancementsScreenMixin",
 		"BookViewScreenMixin",
 		"BossHealthOverlayMixin",
 		"ChatComponentAccess",

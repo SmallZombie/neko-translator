@@ -20,7 +20,7 @@ import net.minecraft.util.FormattedCharSequence
 /**
  * The `/t config` settings page.
  *
- * <p>The layout is deliberately compact (320x262); everything is positioned from
+ * <p>The layout is deliberately compact (320x280); everything is positioned from
  * [panelLeft]/[panelTop] and only the smallest windows clip the bottom.
  */
 class ConfigScreen : Screen(Component.translatable("neko-translator.config.title")) {
@@ -158,6 +158,15 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
                 .build()
         )
 
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_advancements"), font)
+                .pos(left, panelTop + 206)
+                .maxWidth(contentWidth / 2)
+                .selected(config.translateAdvancements)
+                .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
+                .build()
+        )
+
         val languageWidth = contentWidth * 3 / 5 - 2
         val thinkingLeft = left + contentWidth * 3 / 5 + 2
         val thinkingWidth = contentWidth - (contentWidth * 3 / 5) - 2
@@ -167,7 +176,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
                 config.targetLanguage = LanguageNames.next(config.targetLanguage)
                 languageButton.message = languageLabel()
                 Neko.saveConfig()
-            }).bounds(left, panelTop + 207, languageWidth, 18).build()
+            }).bounds(left, panelTop + 225, languageWidth, 18).build()
         )
 
         thinkingButton = addRenderableWidget(
@@ -175,12 +184,12 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
                 config.reasoningEffort = nextThinkingLevel(config.reasoningEffort)
                 thinkingButton.message = thinkingLabel()
                 Neko.saveConfig()
-            }).bounds(thinkingLeft, panelTop + 207, thinkingWidth, 18).build()
+            }).bounds(thinkingLeft, panelTop + 225, thinkingWidth, 18).build()
         )
 
         addRenderableWidget(
             Button.builder(Component.translatable("neko-translator.config.done"), Button.OnPress { onClose() })
-                .bounds(left, panelTop + 238, contentWidth, 18)
+                .bounds(left, panelTop + 256, contentWidth, 18)
                 .build()
         )
     }
@@ -203,7 +212,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
         graphics.drawString(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + 71, 0xFFAAAAAA.toInt())
         graphics.drawString(font, Component.translatable("neko-translator.config.model"), left + 12, top + 102, 0xFFAAAAAA.toInt())
 
-        status?.let { graphics.drawString(font, it.toComponent(), left + 12, top + 227, 0xFF888888.toInt()) }
+        status?.let { graphics.drawString(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
     }
 
     override fun isPauseScreen(): Boolean = false
@@ -283,6 +292,6 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
     }
 
     companion object {
-        private const val PANEL_HEIGHT = 262
+        private const val PANEL_HEIGHT = 280
     }
 }

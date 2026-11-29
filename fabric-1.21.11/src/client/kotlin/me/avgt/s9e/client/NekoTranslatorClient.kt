@@ -9,12 +9,14 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
+import net.minecraft.advancements.DisplayInfo
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.AbstractTextAreaWidget
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.client.input.KeyEvent
@@ -43,12 +45,19 @@ object NekoTranslatorClient : ClientModInitializer {
     /** Translates or restores the name tag of the entity the crosshair is on. */
     private lateinit var translateEntityNameKey: KeyMapping
 
+    /** Switches the tooltip of the advancement the mouse is on between original and translation. */
+    private lateinit var translateAdvancementKey: KeyMapping
+
     /** The key is only handled while a screen is open, so its repeat and release are tracked by hand. */
     private var itemKeyScreen: Screen? = null
     private var itemKeyDown = false
+    private var advancementKeyDown = false
 
     /** GLFW keycode of `T`, the same physical key vanilla uses for chat. */
     private const val DEFAULT_ITEM_KEY = 84
+
+    /** GLFW keycode of `T`, the same physical key vanilla uses for chat. */
+    private const val DEFAULT_ADVANCEMENT_KEY = 84
 
     /** GLFW keycode of `G`. */
     private const val DEFAULT_SIGN_KEY = 71
@@ -85,6 +94,10 @@ object NekoTranslatorClient : ClientModInitializer {
 
         translateEntityNameKey = KeyBindingHelper.registerKeyBinding(
             KeyMapping("key.neko-translator.translate_entity_name", DEFAULT_ENTITY_NAME_KEY, category)
+        )
+
+        translateAdvancementKey = KeyBindingHelper.registerKeyBinding(
+            KeyMapping("key.neko-translator.translate_advancement", DEFAULT_ADVANCEMENT_KEY, category)
         )
 
         ClientPlayNetworking.registerGlobalReceiver(RelayPayloads.ToClient.TYPE) { payload, _ ->
@@ -215,6 +228,59 @@ object NekoTranslatorClient : ClientModInitializer {
     fun onItemKeyRelease(event: KeyEvent) {
         if (!Neko.ready) return
         if (translateItemKey.matches(event)) itemKeyDown = false
+    }
+
+    // --- advancement screen ------------------------------------------------------------
+
+    /**
+     * Called by the [Screen] mixin before a screen handles a key. Returns true when the key was
+     * the advancement binding and was consumed.
+     */
+    @JvmStatic
+    fun onAdvancementKeyPress(screen: Screen, event: KeyEvent): Boolean {
+        if (!Neko.ready) return false
+        if (screen !is AdvancementsScreen) return false
+        if (!translateAdvancementKey.matches(event)) return false
+        // Holding the key must not switch the tooltip on every auto-repeat.
+        if (advancementKeyDown) return true
+
+        advancementKeyDown = true
+        return Neko.advancements.toggleHovered()
+    }
+
+    @JvmStatic
+    fun onAdvancementKeyRelease(event: KeyEvent) {
+        if (!Neko.ready) return
+        if (translateAdvancementKey.matches(event)) advancementKeyDown = false
+    }
+
+    /** Called by the advancement screen for its window title and by the toast for the advancement name. */
+    @JvmStatic
+    fun advancementTitle(component: Component): Component =
+        if (Neko.ready) Neko.advancements.title(component) else component
+
+    /** Called by the widget before its tooltip is drawn. */
+    @JvmStatic
+    fun advancementHover(display: DisplayInfo) {
+        if (Neko.ready) Neko.advancements.hover(display)
+    }
+
+    /** Called by the widget for the title and the description lines of its tooltip. */
+    @JvmStatic
+    fun advancementLines(
+        display: DisplayInfo,
+        title: Boolean,
+        graphics: GuiGraphics,
+        x: Int,
+        y: Int,
+        color: Int,
+        width: Int,
+    ): Boolean = Neko.ready && Neko.advancements.drawLines(display, title, graphics, x, y, color, width)
+
+    /** Called at the start of every advancement screen frame. */
+    @JvmStatic
+    fun beginAdvancementFrame() {
+        if (Neko.ready) Neko.advancements.beginFrame()
     }
 
     /** Called by the chat mixin before a message is stored in the chat history. */

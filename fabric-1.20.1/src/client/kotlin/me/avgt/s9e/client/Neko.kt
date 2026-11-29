@@ -5,6 +5,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import me.avgt.s9e.client.advancement.AdvancementTranslator
 import me.avgt.s9e.client.book.BookTranslator
 import me.avgt.s9e.client.chat.ChatTranslator
 import me.avgt.s9e.client.display.DisplayTranslator
@@ -42,6 +43,7 @@ object Neko {
             && this::names.isInitialized
             && this::scoreboards.isInitialized
             && this::hovers.isInitialized
+            && this::advancements.isInitialized
 
     lateinit var config: NekoConfig
         private set
@@ -71,6 +73,8 @@ object Neko {
         private set
     lateinit var hovers: HoverTextTranslator
         private set
+    lateinit var advancements: AdvancementTranslator
+        private set
 
     /** Latest model list fetched from the configured endpoint. */
     @Volatile
@@ -98,6 +102,7 @@ object Neko {
         cache.load()
         http = OpenAiClient()
 
+
         peers = PeerManager(config, FabricPeerTransport, { saveConfig() }, { Feed.error(it) }) { coordinator }
         coordinator = TranslationCoordinator(
             config,
@@ -116,6 +121,7 @@ object Neko {
         names = EntityNameTranslator(config, coordinator) { language() }
         scoreboards = ScoreboardTranslator(config, coordinator) { language() }
         hovers = HoverTextTranslator(config, coordinator) { language() }
+        advancements = AdvancementTranslator(config, coordinator) { language() }
 
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }

@@ -11,6 +11,7 @@
 		"ChatComponentMixin",
 		"ChatScreenMixin",
 		"EntityRendererMixin",
+		"HoverTooltipMixin",
 		"HudMixin",
 		"HudTextMixin",
 		"ItemStackTooltipMixin",

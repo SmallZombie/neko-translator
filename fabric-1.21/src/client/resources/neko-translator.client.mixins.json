@@ -9,6 +9,7 @@
 		"ChatComponentAccess",
 		"ChatComponentMixin",
 		"EntityRendererMixin",
+		"HoverTooltipMixin",
 		"HudMixin",
 		"HudTextMixin",
 		"ItemStackTooltipMixin",

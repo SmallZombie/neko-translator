@@ -130,6 +130,13 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
             }
         )
 
+        addRenderableWidget(
+            checkbox(left + contentWidth / 2, panelTop + 188, Component.translatable("neko-translator.config.translate_hovers"), config.translateHovers) { value ->
+                config.translateHovers = value
+                Neko.saveConfig()
+            }
+        )
+
         val languageWidth = contentWidth * 3 / 5 - 2
         val thinkingLeft = left + contentWidth * 3 / 5 + 2
         val thinkingWidth = contentWidth - (contentWidth * 3 / 5) - 2

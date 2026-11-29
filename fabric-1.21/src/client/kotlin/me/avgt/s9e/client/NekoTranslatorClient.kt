@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
 import net.minecraft.network.chat.FormattedText
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.entity.Display
@@ -160,6 +161,22 @@ object NekoTranslatorClient : ClientModInitializer {
     @JvmStatic
     fun scoreboard(graphics: GuiGraphics, objective: Objective): Boolean =
         Neko.ready && Neko.scoreboards.display(graphics, objective)
+
+    /** Called by the GUI mixin for the style under the mouse; returns the style that is drawn. */
+    @JvmStatic
+    fun hoverStyle(style: Style): Style =
+        if (Neko.ready) Neko.hovers.style(style) else style
+
+    /** Called by the GUI mixin while the tooltip of a hovered item is built. */
+    @JvmStatic
+    fun beginItemHover() {
+        if (Neko.ready) Neko.items.beginHoverTooltip()
+    }
+
+    @JvmStatic
+    fun endItemHover() {
+        if (Neko.ready) Neko.items.endHoverTooltip()
+    }
 
     /** Called by the text display renderer to replace the layout of a translated display. */
     @JvmStatic

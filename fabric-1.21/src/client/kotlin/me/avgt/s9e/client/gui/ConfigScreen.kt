@@ -143,9 +143,18 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
         addRenderableWidget(
             Checkbox.builder(Component.translatable("neko-translator.config.translate_scoreboard"), font)
                 .pos(left, panelTop + 188)
-                .maxWidth(contentWidth)
+                .maxWidth(contentWidth / 2)
                 .selected(config.translateScoreboard)
                 .onValueChange { _, value -> config.translateScoreboard = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_hovers"), font)
+                .pos(left + contentWidth / 2, panelTop + 188)
+                .maxWidth(contentWidth / 2)
+                .selected(config.translateHovers)
+                .onValueChange { _, value -> config.translateHovers = value; Neko.saveConfig() }
                 .build()
         )
 

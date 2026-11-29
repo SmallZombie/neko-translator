@@ -9,6 +9,7 @@ import me.avgt.s9e.client.book.BookTranslator
 import me.avgt.s9e.client.chat.ChatTranslator
 import me.avgt.s9e.client.display.DisplayTranslator
 import me.avgt.s9e.client.entity.EntityNameTranslator
+import me.avgt.s9e.client.hover.HoverTextTranslator
 import me.avgt.s9e.client.hud.HudTextTranslator
 import me.avgt.s9e.client.item.ItemTranslator
 import me.avgt.s9e.client.peer.FabricPeerTransport
@@ -40,6 +41,7 @@ object Neko {
             && this::displays.isInitialized
             && this::names.isInitialized
             && this::scoreboards.isInitialized
+            && this::hovers.isInitialized
 
     lateinit var config: NekoConfig
         private set
@@ -66,6 +68,8 @@ object Neko {
     lateinit var names: EntityNameTranslator
         private set
     lateinit var scoreboards: ScoreboardTranslator
+        private set
+    lateinit var hovers: HoverTextTranslator
         private set
 
     /** Latest model list fetched from the configured endpoint. */
@@ -111,6 +115,7 @@ object Neko {
         displays = DisplayTranslator(config, coordinator) { language() }
         names = EntityNameTranslator(config, coordinator) { language() }
         scoreboards = ScoreboardTranslator(config, coordinator) { language() }
+        hovers = HoverTextTranslator(config, coordinator) { language() }
 
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }

@@ -13,6 +13,7 @@
 		"DebugScreenEntriesMixin",
 		"DebugScreenEntryListMixin",
 		"EntityRendererMixin",
+		"HoverTooltipMixin",
 		"HudMixin",
 		"HudTextMixin",
 		"ItemStackTooltipMixin",

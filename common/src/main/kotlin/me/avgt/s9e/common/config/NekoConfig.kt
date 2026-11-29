@@ -55,6 +55,10 @@ class NekoConfig {
     @Volatile
     var translateScoreboard: Boolean = false
 
+    /** Master switch for the text behind a hover event: hover tooltips are translated while they are shown. */
+    @Volatile
+    var translateHovers: Boolean = true
+
     /** Target language code, or [AUTO_LANGUAGE] to follow the client language. */
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
@@ -89,6 +93,7 @@ class NekoConfig {
         root.addProperty("translateBossbar", translateBossbar)
         root.addProperty("translateDisplays", translateDisplays)
         root.addProperty("translateScoreboard", translateScoreboard)
+        root.addProperty("translateHovers", translateHovers)
         root.addProperty("targetLanguage", targetLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
@@ -108,6 +113,7 @@ class NekoConfig {
         translateBossbar = root.bool("translateBossbar", false)
         translateDisplays = root.bool("translateDisplays", false)
         translateScoreboard = root.bool("translateScoreboard", false)
+        translateHovers = root.bool("translateHovers", true)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
         // Config files written before the level was always sent spell "none" as "off".

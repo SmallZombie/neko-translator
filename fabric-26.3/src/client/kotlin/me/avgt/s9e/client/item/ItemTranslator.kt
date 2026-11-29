@@ -68,6 +68,21 @@ class ItemTranslator(
      */
     private val synthetic = ThreadLocal.withInitial { false }
 
+    /** Set while the game builds the tooltip of a hover event, where there is no inventory slot. */
+    private val hovering = ThreadLocal.withInitial { false }
+
+    /** When the last hover tooltip was drawn, to tell a new hover from the same one. */
+    private var hoverAt: Long = 0
+
+    /** Called by the GUI mixin around the tooltip of a hovered item. */
+    fun beginHoverTooltip() {
+        hovering.set(true)
+    }
+
+    fun endHoverTooltip() {
+        hovering.set(false)
+    }
+
     private var lastHeld: ItemStack? = null
     private var lastHeldSlot: Int = -1
     private var hoverSlot: Slot? = null
@@ -77,18 +92,28 @@ class ItemTranslator(
     private var merchant: MerchantScreen? = null
     private var merchantOffers = 0
 
-    /** Adds the `[T]` marker and, when available, the translation to a tooltip. */
+    /**
+     * Adds the `[T]` marker and, when available, the translation to a tooltip. Inside a container
+     * screen the hovered slot drives the translation; a hover event builds its tooltip in chat and
+     * other screens, where there is no slot, so the tooltip itself starts the translation.
+     */
     fun decorate(lines: List<Component>): List<Component> {
         if (synthetic.get() || !config.enabled || lines.isEmpty()) return lines
 
         val minecraft = Minecraft.getInstance()
         if (!minecraft.isSameThread) return lines
-        if (minecraft.gui.screen() !is AbstractContainerScreen<*>) return lines
+
+        val hover = hovering.get()
+        if (hover) {
+            if (!config.translateHovers) return lines
+        } else if (minecraft.gui.screen() !is AbstractContainerScreen<*>) {
+            return lines
+        }
 
         val parsed = parse(lines, language())
         if (!parsed.hasWork) return lines
 
-        val entry = entries[parsed.key]
+        val entry = if (hover) hoverEntry(parsed) else entries[parsed.key]
         val result = ArrayList<Component>(parsed.lines.size)
 
         for ((index, line) in parsed.lines.withIndex()) {
@@ -97,6 +122,20 @@ class ItemTranslator(
 
         result[0] = result[0].copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker())
         return result
+    }
+
+    /** The unit of a hover tooltip: it starts the translation without a slot and retries by itself. */
+    private fun hoverEntry(parsed: Parsed): LineGroup {
+        val entry = entryOf(parsed)
+        // A tooltip cannot be clicked, so a failed tooltip is tried again when it is hovered anew.
+        val now = System.currentTimeMillis()
+        if (entry.state == LineGroup.State.FAILED && now - hoverAt > HOVER_GAP) {
+            entry.toggle(coordinator)
+        }
+        hoverAt = now
+
+        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+        return entry
     }
 
     /** The item name shown above the hotbar: translated when possible, with the marker when needed. */
@@ -279,5 +318,8 @@ class ItemTranslator(
     private companion object {
         const val MAX_ENTRIES = 256
         const val MAX_SNAPSHOTS = 256
+
+        /** How long a hover tooltip has to be gone before it counts as a new hover. */
+        const val HOVER_GAP = 1000L
     }
 }

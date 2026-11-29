@@ -5,6 +5,9 @@
 	"client": [
 		"AbstractContainerScreenAccess",
 		"AbstractSignRendererMixin",
+		"AdvancementToastMixin",
+		"AdvancementWidgetMixin",
+		"AdvancementsScreenMixin",
 		"BookViewScreenMixin",
 		"BossHealthOverlayMixin",
 		"ChatComponentAccess",

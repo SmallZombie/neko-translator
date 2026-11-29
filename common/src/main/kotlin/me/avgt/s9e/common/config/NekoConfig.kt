@@ -59,6 +59,10 @@ class NekoConfig {
     @Volatile
     var translateHovers: Boolean = true
 
+    /** Master switch for the advancement screen, its tooltips and the toast of an unlocked advancement. */
+    @Volatile
+    var translateAdvancements: Boolean = true
+
     /** Target language code, or [AUTO_LANGUAGE] to follow the client language. */
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
@@ -94,6 +98,7 @@ class NekoConfig {
         root.addProperty("translateDisplays", translateDisplays)
         root.addProperty("translateScoreboard", translateScoreboard)
         root.addProperty("translateHovers", translateHovers)
+        root.addProperty("translateAdvancements", translateAdvancements)
         root.addProperty("targetLanguage", targetLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
@@ -114,6 +119,7 @@ class NekoConfig {
         translateDisplays = root.bool("translateDisplays", false)
         translateScoreboard = root.bool("translateScoreboard", false)
         translateHovers = root.bool("translateHovers", true)
+        translateAdvancements = root.bool("translateAdvancements", true)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
         // Config files written before the level was always sent spell "none" as "off".

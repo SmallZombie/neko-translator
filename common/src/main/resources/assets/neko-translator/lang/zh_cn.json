@@ -13,6 +13,7 @@
   "neko-translator.config.translate_displays": "翻译文本展示实体",
   "neko-translator.config.translate_scoreboard": "翻译计分板",
   "neko-translator.config.translate_hovers": "翻译悬浮提示",
+  "neko-translator.config.translate_advancements": "翻译进度",
   "neko-translator.config.done": "完成",
   "neko-translator.config.model_none": "未选择",
   "neko-translator.config.language": "翻译语言：%s",
@@ -110,6 +111,7 @@
   "key.neko-translator.translate_item": "翻译物品",
   "key.neko-translator.translate_sign": "翻译告示牌",
   "key.neko-translator.translate_entity_name": "翻译实体名",
+  "key.neko-translator.translate_advancement": "翻译进度",
   "key.neko-translator.translate_bossbar": "翻译 Bossbar",
   "key.neko-translator.copy_sign": "复制告示牌内容",
   "key.category.neko-translator.main": "Neko Translator"

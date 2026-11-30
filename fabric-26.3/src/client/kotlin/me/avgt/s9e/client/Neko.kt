@@ -112,6 +112,25 @@ object Neko {
             { scheduleCacheSave() },
         ) { peers }
         chat = ChatTranslator(config, coordinator)
+        createTranslators()
+
+        NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
+    }
+
+    /**
+     * Forgets the in-memory state of everything that is translated while it is shown, so text
+     * that is on screen when the cache is cleared is requested again instead of keeping the
+     * result of the cleared cache.
+     *
+     * <p>Chat keeps its state: its history is not "currently shown" and the `[T]` markers of old
+     * messages have to keep working.
+     */
+    fun resetTranslators() {
+        if (!initialized) return
+        createTranslators()
+    }
+
+    private fun createTranslators() {
         books = BookTranslator(config, coordinator)
         items = ItemTranslator(config, coordinator) { language() }
         signs = SignTranslator(config, coordinator) { language() }
@@ -121,8 +140,6 @@ object Neko {
         scoreboards = ScoreboardTranslator(config, coordinator) { language() }
         hovers = HoverTextTranslator(config, coordinator) { language() }
         advancements = AdvancementTranslator(config, coordinator) { language() }
-
-        NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }
 
     /** Effective target language of the local client. */

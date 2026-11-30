@@ -269,6 +269,7 @@ object NekoCommands {
         Neko.cache.clear()
         Neko.cache.save(force = true)
         Neko.coordinator.clearFailures()
+        Neko.resetTranslators()
         context.source.sendFeedback(
             Feed.infoComponent(NekoText.of("neko-translator.command.clear_cache.done", size))
         )

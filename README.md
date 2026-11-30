@@ -8,6 +8,13 @@
 
 A real-time Minecraft translation mod powered by Large Language Models (LLMs).
 
+> [!WARNING]
+> If you plan to use this mod on a server:
+>
+> Be careful with frequently changing text. For example, the Hypixel server uses BossBars to display promotional messages with countdown timers. Since the countdown changes every second, the translator will re-translate the entire message every second, potentially resulting in unnecessary API requests and token usage.
+>
+> You should decide which translation features to enable or disable based on your needs to avoid unnecessary resource consumption.
+
 ## ✨ Features
 
 - **Chat Messages**: Translate any text that appears in the chat window.

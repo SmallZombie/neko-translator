@@ -14,7 +14,6 @@ pluginManagement {
 	}
 }
 
-// Should match your modid
 rootProject.name = "neko-translator"
 
 include("common")

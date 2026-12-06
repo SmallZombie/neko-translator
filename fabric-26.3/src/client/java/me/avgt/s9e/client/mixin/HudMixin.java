@@ -11,10 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * Swaps the item name that vanilla shows above the hotbar for the translated one and adds the
- * `[T]` marker. The name is re-centred because the translation can be wider than the original.
- */
+/** Hotbar item name + [T]; re-centred after the marker widened it. */
 @Mixin(Hud.class)
 public abstract class HudMixin {
 	@Shadow private ItemStack lastToolHighlight;

@@ -18,10 +18,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 
-/**
- * Tracks every chat line, appends the clickable `[T]` marker and swaps the displayed text
- * between the original message and its translation.
- */
+/** Tracks chat lines, appends [T], swaps original and translation. */
 class ChatTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -34,7 +31,6 @@ class ChatTranslator(
         val prefix: List<StyledSegment>,
         val body: List<StyledSegment>,
         val rawText: String,
-        /** What is sent to the model: plain body text, or the body with segment markers. */
         val translateText: String,
         var state: State = State.IDLE,
         var translation: String? = null,
@@ -47,7 +43,6 @@ class ChatTranslator(
     private var pendingEntry: Entry? = null
     private var pendingContent: Component? = null
 
-    /** Called from the [ChatComponent] mixin before the message is stored. */
     fun decorate(contents: Component): Component {
         pruneIfNeeded()
         val parts = StyledText.split(contents)
@@ -76,7 +71,6 @@ class ChatTranslator(
         return decorated
     }
 
-    /** Called from the [ChatComponent] mixin after the message was stored. */
     fun afterAdd(chat: ChatComponent) {
         val entry = pendingEntry
         val content = pendingContent
@@ -105,7 +99,6 @@ class ChatTranslator(
         }
     }
 
-    /** Handles a click on a `[T]` marker. */
     fun onClick(id: Long) {
         NekoLog.info("Translate marker clicked (entry=$id)")
         val entry = entries[id]
@@ -126,12 +119,11 @@ class ChatTranslator(
             }
 
             State.IDLE -> start(entry)
-            // While a translation is running a click does nothing on purpose.
+            // click during translation does nothing
             State.TRANSLATING -> Unit
         }
     }
 
-    /** Re-renders every tracked line, used when the global [T] switch changes. */
     fun rebuildAll() {
         for (entry in entries.values.toList()) {
             refresh(entry)
@@ -192,15 +184,13 @@ class ChatTranslator(
         messages[index] = replacement
         entry.gui = replacement
 
-        // refreshTrimmedMessages() re-splits every message. While the chat screen is open and
-        // scrolled up, that re-split counts each rebuilt line as a new arrival and scrolls one step
-        // per line, which drags the view back to the bottom. Restore the position around the rebuild.
+        // re-splitting counts rebuilt lines as new arrivals while scrolled up; keep the scroll position around it
         val scroll = access.nekoChatScrollbarPos()
         val unseen = access.nekoNewMessageSinceScroll()
         access.nekoRefresh()
         access.nekoSetChatScrollbarPos(scroll)
         access.nekoSetNewMessageSinceScroll(unseen)
-        // Clamp to the rebuilt content the same way a normal scroll would.
+        // clamp like a normal scroll
         chat.scrollChat(0)
     }
 
@@ -219,7 +209,6 @@ class ChatTranslator(
         return result
     }
 
-    /** Rebuilds the translated body with the original formatting and re-adds the name prefix. */
     private fun translatedBody(entry: Entry): Component {
         val translation = entry.translation ?: return entry.original
         val body = StyledText.rebuild(translation, entry.body)
@@ -233,8 +222,7 @@ class ChatTranslator(
     }
 
     private fun marker(entry: Entry): Component {
-        // The colour always describes what is on screen: grey for the original text (never
-        // translated, or switched back to it), green only while the translation is displayed.
+        // colour = what is on screen: grey original, green translation
         val color = when (entry.state) {
             State.IDLE -> ChatFormatting.GRAY
             State.TRANSLATING -> ChatFormatting.YELLOW
@@ -269,10 +257,7 @@ class ChatTranslator(
         const val PREFIX = "[Neko Translator]"
         private const val MAX_ENTRIES = 400
 
-        /**
-         * The marker carries this command as its click action. It never reaches the server: the
-         * screen mixin consumes it before the chat screen would send it.
-         */
+        /** Marker click command never reaches the server. */
         const val CLICK_COMMAND = "neko-translator:translate "
     }
 }

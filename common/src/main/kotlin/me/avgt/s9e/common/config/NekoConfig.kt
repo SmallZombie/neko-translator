@@ -7,14 +7,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 
-/**
- * Local, client-only settings of Neko Translator.
- *
- * <p>The API key lives only in this file on this computer. It is never written into a
- * packet, never sent to another player and never forwarded to the peer relay.
- */
+/** Local client settings; the API key never leaves this file. */
 class NekoConfig {
-    /** Global switch for the clickable [T] marker (and therefore for automatic translation). */
+    /** Master switch for [T] and auto translation. */
     @Volatile
     var enabled: Boolean = true
 
@@ -27,59 +22,53 @@ class NekoConfig {
     @Volatile
     var apiKey: String = ""
 
-    /** Master switch: allow other players to obtain translations through this client. */
+    /** Allow other players to translate through this client. */
     @Volatile
     var allowOthers: Boolean = false
 
-    /** Master switch: obtain translations through linked players instead of the local API. */
+    /** Use linked players instead of the local API. */
     @Volatile
     var useOthers: Boolean = false
 
-    /** Translate new chat lines, book pages and item tooltips without a click. Off by default: one click is cheap, API calls are not. */
     @Volatile
     var autoTranslate: Boolean = false
 
-    /** Always translate the title, subtitle and action bar messages; they cannot be toggled one by one. */
+    /** Title/subtitle/action bar; cannot be toggled individually. */
     @Volatile
     var translateTitles: Boolean = false
 
-    /** Master switch for boss bar names: they then follow [autoTranslate] and the `translate bossbar` key. */
+    /** Boss bars; follow [autoTranslate] and the bossbar key. */
     @Volatile
     var translateBossbar: Boolean = false
 
-    /** Translate the text of display entities (holograms) that are close enough to be read. */
     @Volatile
     var translateDisplays: Boolean = false
 
-    /** Master switch for the sidebar scoreboard: its title and every line, independent of [autoTranslate]. */
+    /** Sidebar scoreboard; independent of [autoTranslate]. */
     @Volatile
     var translateScoreboard: Boolean = false
 
-    /** Master switch for the text behind a hover event: hover tooltips are translated while they are shown. */
+    /** Hover text; translated while shown. */
     @Volatile
     var translateHovers: Boolean = true
 
-    /** Master switch for the advancement screen, its tooltips and the toast of an unlocked advancement. */
+    /** Advancement screen, tooltips and toast. */
     @Volatile
     var translateAdvancements: Boolean = true
 
-    /** Target language code, or [AUTO_LANGUAGE] to follow the client language. */
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
 
-    /** Model thinking level, one of [REASONING_LEVELS]; always sent to the API as `reasoning_effort`. */
+    /** One of [REASONING_LEVELS]; sent as `reasoning_effort`. */
     @Volatile
     var reasoningEffort: String = "none"
 
-    /** Players I allowed to obtain translations through me. uuid -> last known name. */
     val allowed: LinkedHashMap<UUID, String> = LinkedHashMap()
 
-    /** Players I request translations from. uuid -> last known name. */
     val linked: LinkedHashMap<UUID, String> = LinkedHashMap()
 
     fun hasLocalApi(): Boolean = apiBaseUrl.isNotBlank() && model.isNotBlank() && apiKey.isNotBlank()
 
-    /** Effective target language; [autoLanguage] is the client language supplied by the platform. */
     fun language(autoLanguage: String): String =
         if (targetLanguage == AUTO_LANGUAGE) autoLanguage else targetLanguage
 
@@ -122,7 +111,7 @@ class NekoConfig {
         translateAdvancements = root.bool("translateAdvancements", true)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
-        // Config files written before the level was always sent spell "none" as "off".
+        // old configs spelled "none" as "off"
         if (reasoningEffort == "off") reasoningEffort = "none"
         playersFromJson(root.getAsJsonArray("allowed"), allowed)
         playersFromJson(root.getAsJsonArray("linked"), linked)
@@ -131,7 +120,6 @@ class NekoConfig {
     companion object {
         const val AUTO_LANGUAGE = "auto"
 
-        /** Thinking levels the API accepts, in the order the settings button cycles them. */
         val REASONING_LEVELS = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
 
         fun load(path: Path): NekoConfig {

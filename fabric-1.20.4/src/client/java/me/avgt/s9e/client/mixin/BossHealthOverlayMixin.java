@@ -12,13 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Swaps the name of every boss bar for its translation. The name is centred on the bar and
- * vanilla measures it first, so the width and the drawn line are both replaced.
- *
- * <p>The frame boundary also tells the key handler which bars are on screen, because a boss bar
- * has no surface the player could target.
- */
+/** Boss bar names; the frame also tells the key handler which bars are visible. */
 @Mixin(BossHealthOverlay.class)
 public abstract class BossHealthOverlayMixin {
 	@Inject(method = "render", at = @At("HEAD"))

@@ -5,7 +5,6 @@ import me.avgt.s9e.common.text.NekoText
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 
-/** Resolves the target argument of `/t allow`, `/t disallow`, `/t link` and `/t unlink`. */
 object PlayerRefs {
     data class PlayerRef(val uuid: UUID, val name: String)
 

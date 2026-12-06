@@ -10,10 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Replaces the window title of the advancement screen with its translation and forgets the
- * advancement that was hovered in the previous frame.
- */
+/** Window title translation; resets the hovered advancement. */
 @Mixin(AdvancementsScreen.class)
 public abstract class AdvancementsScreenMixin {
 	@Inject(method = "render", at = @At("HEAD"))

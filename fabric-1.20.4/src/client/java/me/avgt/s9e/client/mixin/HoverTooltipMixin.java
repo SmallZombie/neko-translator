@@ -10,10 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * Swaps the text behind a hover event for its translation and marks the tooltip of a hovered item,
- * so the item translator can decorate it outside an inventory.
- */
+/** Swaps hover text for its translation and marks the item tooltip. */
 @Mixin(GuiGraphics.class)
 public abstract class HoverTooltipMixin {
 	@ModifyVariable(method = "renderComponentHoverEffect", at = @At("HEAD"), argsOnly = true, index = 2)

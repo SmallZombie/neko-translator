@@ -10,11 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * Swaps the title, the subtitle and the action bar message for their translation. The text is
- * drawn relative to the middle of the screen and vanilla measures it first, so both the width
- * and the drawn line are replaced: that re-centres the text after the marker made it wider.
- */
+/** Title/subtitle/action bar; width and line replaced to re-centre. */
 @Mixin(Gui.class)
 public abstract class HudTextMixin {
 	@Redirect(

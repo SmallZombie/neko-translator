@@ -7,7 +7,6 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
-/** Model picker opened from the settings screen (compact 320x238 layout). */
 class ModelSelectScreen : Screen(Component.translatable("neko-translator.models.title")) {
     private var page = 0
     private var panelLeft = 0

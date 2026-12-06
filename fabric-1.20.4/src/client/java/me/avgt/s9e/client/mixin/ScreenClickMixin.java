@@ -10,11 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Handles clicks on the [T] marker instead of letting the screen send the command to the
- * server. 1.21 has no custom click action, so the marker carries a command that only exists
- * on the client and is consumed here.
- */
+/** Marker click consumed here: 1.21 has no custom click action. */
 @Mixin(Screen.class)
 public abstract class ScreenClickMixin {
 	@Inject(method = "handleComponentClicked", at = @At("HEAD"), cancellable = true)

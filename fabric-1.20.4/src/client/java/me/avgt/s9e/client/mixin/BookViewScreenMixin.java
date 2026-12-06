@@ -15,13 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Adds the `[T]` button next to the "Done" button of the book screen and swaps the current
- * page between the original text and its translation.
- *
- * <p>The square button is a normal {@link Button} without a label; the coloured `T` is drawn
- * on top of it so its colour can follow the translation state (grey / yellow / green / red).
- */
+/** Book screen: [T] button next to "Done", swaps the current page. */
 @Mixin(BookViewScreen.class)
 public abstract class BookViewScreenMixin {
 	@Unique private static final int NEKO_BUTTON_SIZE = 20;
@@ -57,7 +51,7 @@ public abstract class BookViewScreenMixin {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
 		NekoTranslatorClient.onBookFrame(screen, this.currentPage, this.bookAccess.getPage(this.currentPage));
 
-		// Forces vanilla to re-split the page after the translation state changed.
+		/** Forces vanilla to re-split the page after a state change. */
 		int version = NekoTranslatorClient.bookVersion(screen);
 		if (version != this.neko$seenVersion) {
 			this.neko$seenVersion = version;

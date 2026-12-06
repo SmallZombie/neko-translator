@@ -1,5 +1,6 @@
 package me.avgt.s9e.client.hud
 
+import java.util.WeakHashMap
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
@@ -8,24 +9,12 @@ import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.network.chat.Component
 
-/**
- * Translation of the text the HUD draws that the player can neither click nor aim at: the
- * title, the subtitle, the action bar message and the names of the boss bars.
- *
- * <p>The title group has its switch in the settings and is translated as soon as it appears.
- * The boss bars have a switch as well, but they only translate on their own while
- * [NekoConfig.autoTranslate] is on; the `translate bossbar` key switches them by hand. One `[T]`
- * behind the text describes the state in both cases.
- *
- * <p>One component is one unit. Text the client language already provides is left alone, exactly
- * like an item name.
- */
+/** Title, subtitle, action bar and boss bar translation. */
 class HudTextTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One text that is being shown, together with the segments it is built from. */
     private class Unit(val entry: LineGroup, val segments: List<StyledSegment>)
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
@@ -33,32 +22,35 @@ class HudTextTranslator(
             size > MAX_ENTRIES
     }
 
-    /** The boss bars of the frame that is being drawn; the key switches exactly those. */
     private val visibleBossbars = ArrayList<LineGroup>()
 
-    /** The title, the subtitle and the action bar message. */
+    /** Last time each unit was drawn; a pause between two draws means it is shown again. */
+    private val shownAt = WeakHashMap<LineGroup, Long>()
+
     fun title(component: Component): Component {
         val unit = unitOf(component, config.translateTitles) ?: return component
+        val now = System.currentTimeMillis()
+        val last = shownAt.put(unit.entry, now)
+        // shown again after a pause: retry a failed title
+        if (unit.entry.state == LineGroup.State.FAILED && last != null && now - last > RETRY_GAP) {
+            unit.entry.toggle(coordinator)
+        }
         if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit)
     }
 
-    /** The name of one boss bar. */
     fun bossbar(component: Component): Component {
         val unit = unitOf(component, config.translateBossbar) ?: return component
-        // Vanilla measures and draws the name separately, so the same bar is reported twice per
-        // frame; only the first report belongs to the frame's set.
+        // vanilla measures and draws the name separately; the same bar is reported twice per frame
         if (visibleBossbars.lastOrNull() !== unit.entry) visibleBossbars.add(unit.entry)
         if (config.autoTranslate && unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit)
     }
 
-    /** Called at the start of every boss bar frame: the set of visible bars starts over. */
     fun beginBossbarFrame() {
         visibleBossbars.clear()
     }
 
-    /** Called by the boss bar key: translates, retries or shows the original of the visible bars. */
     fun toggleBossbar(): Boolean {
         if (!config.enabled || !config.translateBossbar || visibleBossbars.isEmpty()) return false
 
@@ -66,7 +58,6 @@ class HudTextTranslator(
         return true
     }
 
-    /** The unit of one text, or null when the switch is off, the text is blank or already localized. */
     private fun unitOf(component: Component, enabled: Boolean): Unit? {
         if (!config.enabled || !enabled) return null
 
@@ -75,7 +66,6 @@ class HudTextTranslator(
         if (!StyledText.isTranslatable(payload)) return null
 
         val language = language()
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language == LanguageKeys.clientLanguage()
         if (skipLocalized && !LanguageKeys.hasForeignText(component)) return null
 
@@ -85,13 +75,12 @@ class HudTextTranslator(
         return Unit(entry, segments)
     }
 
-    /** The text with its translation and the `[T]` marker behind it. */
     private fun decorated(component: Component, unit: Unit): Component {
         val translated = unit.entry.translation(0)
         val text = if (translated == null) {
             component
         } else {
-            // The model did not keep the segment markers; show the plain text, like a chat line.
+            // markers lost: plain text
             StyledText.rebuild(translated, unit.segments) ?: Component.literal(StyledText.stripMarkers(translated))
         }
 
@@ -100,5 +89,7 @@ class HudTextTranslator(
 
     private companion object {
         const val MAX_ENTRIES = 256
+
+        const val RETRY_GAP = 1000L
     }
 }

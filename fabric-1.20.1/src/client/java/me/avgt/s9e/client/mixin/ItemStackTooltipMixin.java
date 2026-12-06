@@ -11,13 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Replaces the tooltip of an item with the decorated one: the `[T]` marker behind the name and,
- * when it is known, the translated name and description lines.
- *
- * <p>The mixin replaces the returned list instead of editing it in place because vanilla returns
- * an immutable list for items that only show the "hidden NBT" warning.
- */
+/** Replaces the returned list: vanilla may hand out an immutable one. */
 @Mixin(ItemStack.class)
 public abstract class ItemStackTooltipMixin {
 	@Inject(method = "getTooltipLines", at = @At("RETURN"), cancellable = true)

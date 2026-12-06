@@ -12,13 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/**
- * Adds the `T` button to the title row of a dialog, right behind the warning button.
- *
- * <p>Vanilla builds that row in {@code createTitleWithWarningButton()}; appending the button to
- * the returned layout keeps it inside the same row, so it is centred and moved with the title
- * instead of being placed at a guessed coordinate.
- */
+/** Adds the T button to the title row, behind the warning button. */
 @Mixin(DialogScreen.class)
 public abstract class DialogScreenMixin {
 	@Unique private Button neko$translateButton;

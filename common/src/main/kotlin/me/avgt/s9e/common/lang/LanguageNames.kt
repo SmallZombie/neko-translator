@@ -1,17 +1,9 @@
 package me.avgt.s9e.common.lang
 
-/**
- * Language codes and names used by the settings screen and by the translation prompt.
- *
- * <p>Display names are the native names on purpose: a language selector should be readable for
- * the speakers of every entry. Only the "follow the client" entry is translated, which is why
- * the settings screen renders it from a language key instead of taking it from here.
- */
+/** Language codes/names for the settings and the prompt; native names on purpose. */
 object LanguageNames {
-    /** Value of the "target language" setting that follows the client language. */
     const val AUTO = "auto"
 
-    /** Minecraft language code -> name used inside the translation prompt. */
     private val PROMPT_NAMES: Map<String, String> = mapOf(
         "zh_cn" to "Simplified Chinese",
         "zh_tw" to "Traditional Chinese",
@@ -48,7 +40,6 @@ object LanguageNames {
         "he_il" to "Hebrew",
     )
 
-    /** Native display names of the languages offered by the settings screen. */
     private val DISPLAY_NAMES: Map<String, String> = mapOf(
         "zh_cn" to "简体中文",
         "zh_tw" to "繁體中文",
@@ -62,7 +53,6 @@ object LanguageNames {
         "pt_br" to "Português (BR)",
     )
 
-    /** Language codes offered by the settings screen, in cycle order. */
     val CHOICES: List<String> = listOf(AUTO) + DISPLAY_NAMES.keys
 
     fun promptName(languageCode: String): String = PROMPT_NAMES[languageCode.lowercase()] ?: languageCode

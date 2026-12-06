@@ -18,30 +18,12 @@ import net.minecraft.world.inventory.MerchantMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
-/**
- * Translation state of item names and their tooltip descriptions.
- *
- * <p>One item is one unit: the name line and every description line are translated together,
- * shown together and switched back together. The coloured `[T]` behind the name describes
- * that unit (grey = original, yellow = working, green = translation shown, red = failed);
- * description lines never get a marker of their own.
- *
- * <p>An item that the client already shows in the target language is left completely alone:
- * no `[T]`, no request. A line counts as translated when all of its text comes from keys the
- * current client language itself defines (see [LanguageKeys]) - text that only fell back to
- * `en_us`, custom names and lore do not count, so they are still translated.
- *
- * <p>Each line is translated on its own request so it keeps its own formatting and shares the
- * translation cache with chat. An item is identified by the text of its whole tooltip, which
- * means stacks that only differ by count or durability share one state. The state lives in
- * memory only: after a restart the first hover hits the ordinary cache again.
- */
+/** Item name and tooltip translation; one item is one unit. */
 class ItemTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One tooltip line together with the styled segments it is built from. */
     private class Line(val component: Component, val segments: List<StyledSegment>, val needsTranslation: Boolean) {
         val payload: String = StyledText.payload(segments)
         val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
@@ -51,7 +33,6 @@ class ItemTranslator(
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
-    /** Tooltip lines of one stack, cached because the HUD asks for them on every frame. */
     private class Snapshot(val parsed: Parsed, val advanced: Boolean, val language: String, val generation: Int)
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
@@ -61,20 +42,13 @@ class ItemTranslator(
 
     private val snapshots = IdentityHashMap<ItemStack, Snapshot>()
 
-    /**
-     * Set while this class builds a tooltip itself (hotbar name, hover check, key press). The
-     * tooltip mixin must not decorate those throw-away lists: the result would end up inside
-     * the text that identifies the item.
-     */
+    /** Set while building throw-away tooltips; the tooltip mixin must not decorate them. */
     private val synthetic = ThreadLocal.withInitial { false }
 
-    /** Set while the game builds the tooltip of a hover event, where there is no inventory slot. */
     private val hovering = ThreadLocal.withInitial { false }
 
-    /** When the last hover tooltip was drawn, to tell a new hover from the same one. */
     private var hoverAt: Long = 0
 
-    /** Called by the GUI mixin around the tooltip of a hovered item. */
     fun beginHoverTooltip() {
         hovering.set(true)
     }
@@ -88,15 +62,10 @@ class ItemTranslator(
     private var hoverSlot: Slot? = null
     private var hoverStack: ItemStack? = null
 
-    /** The merchant screen whose offers were already queued, and how many offers it had then. */
     private var merchant: MerchantScreen? = null
     private var merchantOffers = 0
 
-    /**
-     * Adds the `[T]` marker and, when available, the translation to a tooltip. Inside a container
-     * screen the hovered slot drives the translation; a hover event builds its tooltip in chat and
-     * other screens, where there is no slot, so the tooltip itself starts the translation.
-     */
+    /** Adds the [T] marker and the translation to an item tooltip. */
     fun decorate(lines: List<Component>): List<Component> {
         if (synthetic.get() || !config.enabled || lines.isEmpty()) return lines
 
@@ -123,10 +92,9 @@ class ItemTranslator(
         return result
     }
 
-    /** The unit of a hover tooltip: it starts the translation without a slot and retries by itself. */
     private fun hoverEntry(parsed: Parsed): LineGroup {
         val entry = entryOf(parsed)
-        // A tooltip cannot be clicked, so a failed tooltip is tried again when it is hovered anew.
+        // tooltips cannot be clicked: retry on the next hover
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - hoverAt > HOVER_GAP) {
             entry.toggle(coordinator)
@@ -137,7 +105,6 @@ class ItemTranslator(
         return entry
     }
 
-    /** The item name shown above the hotbar: translated when possible, with the marker when needed. */
     fun hudName(stack: ItemStack, original: Component): Component {
         if (!config.enabled || stack.isEmpty()) return original
 
@@ -149,7 +116,6 @@ class ItemTranslator(
         return name.copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker())
     }
 
-    /** Triggered once per client tick: notices hovers, the held item and an open merchant screen. */
     fun tick() {
         val minecraft = Minecraft.getInstance()
         val player = minecraft.player
@@ -176,7 +142,6 @@ class ItemTranslator(
         preloadMerchant(minecraft, player)
     }
 
-    /** Handles the `translate item` key: translate, show the original, or retry. */
     fun toggleHovered(): Boolean {
         if (!config.enabled) return false
 
@@ -236,11 +201,7 @@ class ItemTranslator(
         hoverStack = null
     }
 
-    /**
-     * Queues every offer of an open merchant screen, so the trade list is translated without
-     * hovering it. The list grows when the villager levels up, so it is read again when the
-     * offer count changes.
-     */
+    /** Queues merchant offers so the trade list translates without hovering. */
     private fun preloadMerchant(minecraft: Minecraft, player: Player) {
         val screen = minecraft.screen
         if (screen !is MerchantScreen) {
@@ -272,7 +233,6 @@ class ItemTranslator(
     }
 
     private fun parse(components: List<Component>, language: String): Parsed {
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language == LanguageKeys.clientLanguage()
         val lines = components.map { component ->
             Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component))
@@ -306,11 +266,11 @@ class ItemTranslator(
         }
     }
 
-    /** The translated component of one line, or {@code null} when the original has to be shown. */
+    /** null: show the original. */
     private fun translated(entry: LineGroup?, line: Line, index: Int): Component? {
         val text = entry?.translation(index) ?: return null
 
-        // The model did not keep the segment markers; show the plain text, like a chat line.
+        // markers lost: plain text
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
     }
 
@@ -318,7 +278,6 @@ class ItemTranslator(
         const val MAX_ENTRIES = 256
         const val MAX_SNAPSHOTS = 256
 
-        /** How long a hover tooltip has to be gone before it counts as a new hover. */
         const val HOVER_GAP = 1000L
     }
 }

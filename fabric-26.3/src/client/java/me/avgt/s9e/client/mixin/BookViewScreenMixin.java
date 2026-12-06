@@ -15,13 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Adds the `[T]` button next to the "Done" button of the book screen and swaps the current
- * page between the original text and its translation.
- *
- * <p>The square button is a normal {@link Button} without a label; the coloured `T` is drawn
- * on top of it so its colour can follow the translation state (grey / yellow / green / red).
- */
+/** Book screen: [T] button next to "Done", swaps the current page. */
 @Mixin(BookViewScreen.class)
 public abstract class BookViewScreenMixin {
 	@Unique private static final int NEKO_BUTTON_SIZE = 20;
@@ -74,7 +68,7 @@ public abstract class BookViewScreenMixin {
 		graphics.text(Minecraft.getInstance().font, Component.literal("T"), x, y, NekoTranslatorClient.bookColor(screen));
 	}
 
-	/** Forces vanilla to re-split the page after the translation state changed. */
+	/** Forces vanilla to re-split the page after a state change. */
 	@Inject(method = "visitText", at = @At("HEAD"))
 	private void neko$invalidatePageCache(final ActiveTextCollector collector, final boolean clickableOnly, final CallbackInfo callbackInfo) {
 		int version = NekoTranslatorClient.bookVersion((BookViewScreen) (Object) this);

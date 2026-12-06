@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Appends the clickable [T] marker to every chat message before it is stored. */
+/** Appends the [T] marker before the message is stored. */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	@ModifyVariable(method = "addMessage", at = @At("HEAD"), argsOnly = true, index = 1)

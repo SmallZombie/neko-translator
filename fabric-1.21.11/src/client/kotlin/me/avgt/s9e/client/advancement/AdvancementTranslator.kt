@@ -11,24 +11,12 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 
-/**
- * Translation of the advancement screen and of the toast that announces an unlocked advancement.
- *
- * <p>The window title and the toast translate as soon as they are drawn while
- * [NekoConfig.translateAdvancements] is on; [NekoConfig.autoTranslate] has no effect on them.
- * The tooltip of an advancement is translated only while it is hovered: automatically when auto
- * translate is on, otherwise with the `translate advancement` key. Its title and its description
- * share one state and one `[T]`, which sits behind the title.
- *
- * <p>Vanilla lays the tooltip out from the original text, so the translation is only drawn in
- * place of the original and the box keeps the size of the original text.
- */
+/** Advancement screen + toast; tooltip title and description share one state. */
 class AdvancementTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One advancement: its title and description, translated and switched together. */
     private class Unit(val entry: LineGroup, val title: List<StyledSegment>, val description: List<StyledSegment>)
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
@@ -36,25 +24,20 @@ class AdvancementTranslator(
             size > MAX_ENTRIES
     }
 
-    /** The advancement the mouse is on in this frame; the key switches exactly that one. */
     private var hovered: Unit? = null
 
-    /** When a tooltip was last drawn, to tell a new hover from the same one. */
     private var hoveredAt: Long = 0
 
-    /** Called at the start of every advancement screen frame. */
     fun beginFrame() {
         hovered = null
     }
 
-    /** The window title and the toast title: translated as soon as they are drawn. */
     fun title(component: Component): Component {
         val unit = unitOf(component) ?: return component
         if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit, 0)
     }
 
-    /** Called by the widget before its tooltip is drawn. */
     fun hover(display: DisplayInfo) {
         if (!config.enabled || !config.translateAdvancements) return
 
@@ -63,7 +46,7 @@ class AdvancementTranslator(
         val entry = unit.entry
 
         if (config.autoTranslate) {
-            // A failed tooltip is tried once more when it was gone for a second.
+            // failed tooltip retried when it was gone for a second
             if (entry.state == LineGroup.State.FAILED && now - hoveredAt > RETRY_GAP) entry.toggle(coordinator)
             if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
         }
@@ -72,7 +55,6 @@ class AdvancementTranslator(
         hoveredAt = now
     }
 
-    /** Called by the `translate advancement` key: switches or retries the hovered tooltip. */
     fun toggleHovered(): Boolean {
         if (!config.enabled || !config.translateAdvancements) return false
         val entry = hovered?.entry ?: return false
@@ -80,10 +62,6 @@ class AdvancementTranslator(
         return true
     }
 
-    /**
-     * Draws one part of the tooltip of [display] and returns true when the original must not be
-     * drawn. [title] is true for the title lines and false for the description lines.
-     */
     fun drawLines(
         display: DisplayInfo,
         title: Boolean,
@@ -116,7 +94,6 @@ class AdvancementTranslator(
         return true
     }
 
-    /** The unit of an advancement, or null when neither its title nor its description can change. */
     private fun unitOf(display: DisplayInfo): Unit? {
         if (!config.enabled || !config.translateAdvancements) return null
 
@@ -127,7 +104,6 @@ class AdvancementTranslator(
         val titlePayload = StyledText.payload(titleSegments)
         val descriptionPayload = StyledText.payload(descriptionSegments)
         val language = language()
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language == LanguageKeys.clientLanguage()
 
         val requestable = booleanArrayOf(
@@ -143,7 +119,6 @@ class AdvancementTranslator(
         return Unit(entry, titleSegments, descriptionSegments)
     }
 
-    /** The unit of a single title (the window title or the toast). */
     private fun unitOf(component: Component): Unit? {
         if (!config.enabled || !config.translateAdvancements) return null
 
@@ -161,13 +136,12 @@ class AdvancementTranslator(
         return Unit(entry, segments, emptyList())
     }
 
-    /** The text as it is shown: its translation while there is one, else the original; plus `[T]`. */
     private fun decorated(component: Component, unit: Unit, index: Int): Component {
         val translated = unit.entry.translation(index)
         val body = if (translated == null) {
             component
         } else {
-            // The model did not keep the segment markers; show the plain text, like a chat line.
+            // markers lost: plain text
             StyledText.rebuild(translated, if (index == 0) unit.title else unit.description)
                 ?: Component.literal(StyledText.stripMarkers(translated))
         }
@@ -178,15 +152,12 @@ class AdvancementTranslator(
     private companion object {
         const val MAX_ENTRIES = 256
 
-        /** Vanilla wraps the tooltip title at this width. */
         const val TITLE_MAX_WIDTH = 163
 
-        /** Vanilla wraps the tooltip description at the widget width minus this padding. */
         const val DESCRIPTION_PADDING = 8
 
         const val LINE_HEIGHT = 9
 
-        /** How long a tooltip has to be gone before a failed translation is tried again. */
         const val RETRY_GAP = 1000L
     }
 }

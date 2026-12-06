@@ -28,30 +28,12 @@ import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 
-/**
- * Translation of the dialog screens that 1.21.6 introduced.
- *
- * <p>One open dialog is one unit: its title, every body text, every option button, the tooltip
- * of an option button, the labels of the input controls and the value of a single-option button
- * share one `T` button and one state. The button sits next to the warning button and behaves like
- * the one on the book screen (grey = original, yellow = working, green = translation shown, red =
- * failed); a click translates, switches back or retries. While [NekoConfig.autoTranslate] is on
- * the request starts as soon as the dialog opens.
- *
- * <p>Vanilla builds the widgets from the original components, so the translation is put on the
- * widgets themselves once it is there. A translated title has a different width and a translated
- * body a different height, so the dialog lays itself out again after the texts were replaced.
- *
- * <p>The part of a widget that changes while the player interacts with it stays dynamic: the
- * text of a cycle button is rebuilt from its translated name and the translated display of the
- * selected option, and the label of a slider from its translated label and the current number.
- */
+/** Dialog translation: every text shares one T button and one state. */
 class DialogTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One translatable text inside a widget, e.g. the name or one option of a cycle button. */
     private class Part(
         val original: Component,
         val segments: List<StyledSegment>,
@@ -60,20 +42,15 @@ class DialogTranslator(
     ) {
         var index: Int = -1
 
-        /** The component this part shows right now: its translation while one is available. */
         fun shown(group: LineGroup): Component {
             val translated = group.translation(index) ?: return original
-            // The model did not keep the segment markers; show the plain text, like a chat line.
+            // markers lost: plain text
             return StyledText.rebuild(translated, segments)
                 ?: Component.literal(StyledText.stripMarkers(translated))
         }
     }
 
-    /**
-     * One widget with the parts it shows. [compose] builds the message from the shown parts and
-     * [install] puts it on the widget; [current] is the text the widget shows for this entry,
-     * which tells a widget that rebuilt its own text (cycle button, slider) from the installed one.
-     */
+    /** Widget entry: compose/install the message; [current] detects a widget that rebuilt its own text. */
     private class Entry(
         val widget: AbstractWidget,
         val parts: List<Part>,
@@ -89,11 +66,9 @@ class DialogTranslator(
             applied = message
         }
 
-        /** True when the widget shows something else than what this entry installed last. */
         fun changed(): Boolean = current() !== applied
     }
 
-    /** Translation state of one open dialog: the texts, the shared [LineGroup] and the `T` button. */
     private class Session(val group: LineGroup, val entries: List<Entry>, val button: Button) {
         var state: LineGroup.State = group.state
         var showingOriginal: Boolean = group.showingOriginal
@@ -102,24 +77,19 @@ class DialogTranslator(
 
     private val sessions: MutableMap<DialogScreen<*>, Session> = WeakHashMap()
 
-    /** True while the global `[T]` switch is on; hides the dialog button when it is off. */
     fun visible(): Boolean = config.enabled
 
-    /** The `T` button of a dialog, already wired to this translator. */
     fun button(screen: DialogScreen<*>): Button =
         Button.builder(Component.literal("T").withStyle(LineGroup.IDLE_STYLE)) { click(screen) }
             .size(BUTTON_SIZE, BUTTON_SIZE)
             .build()
 
-    /**
-     * Called once after a dialog built its widgets: collects the texts, starts the translation
-     * when automatic translation is on, and hides the button when nothing can be translated.
-     */
+    /** After init: collect texts, auto-translate, hide the button when nothing to do. */
     fun onInit(screen: DialogScreen<*>, button: Button) {
         val entries = collect(screen, button)
         val parts = entries.flatMap { it.parts }
         if (!parts.any { it.requestable }) {
-            // Nothing on this dialog can change; a button that does nothing would only confuse.
+            // nothing to translate: a dead button would only confuse
             button.visible = false
             button.active = false
             return
@@ -131,7 +101,6 @@ class DialogTranslator(
         if (config.autoTranslate) group.start(coordinator)
     }
 
-    /** Called once per frame before the dialog draws; keeps the widgets in sync with the state. */
     fun onFrame(screen: DialogScreen<*>) {
         val session = sessions[screen] ?: return
         val group = session.group
@@ -150,7 +119,7 @@ class DialogTranslator(
         if (switched) {
             for (entry in session.entries) entry.apply(group)
         } else {
-            // A cycle button and a slider rebuild their own text while the player uses them.
+            // cycle button and slider rebuild their own text while used
             for (entry in session.entries) {
                 if (entry.changed()) {
                     entry.apply(group)
@@ -162,24 +131,19 @@ class DialogTranslator(
         if (changed) (screen as ScreenAccess).nekoRepositionElements()
     }
 
-    /** The `T` button: translate, show the original again, or retry after a failure. */
     fun click(screen: DialogScreen<*>) {
         if (!config.enabled) return
         sessions[screen]?.group?.toggle(coordinator)
     }
 
-    /**
-     * Every text a dialog shows, in widget order. The screen only holds the widgets of the header,
-     * the footer and the scroll container of the content, so the content is walked recursively.
-     */
+    /** All texts in widget order; content sits in a scroll container, so walk it recursively. */
     private fun collect(screen: DialogScreen<*>, button: Button): List<Entry> {
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language() == LanguageKeys.clientLanguage()
         val entries = ArrayList<Entry>()
 
         for (widget in widgets(screen)) {
             if (widget === button) continue
-            // The warning button is an ImageButton; its message is only narration, never drawn.
+            // warning button is an ImageButton; its message is narration only
             if (widget is ImageButton) continue
 
             val entry = when (widget) {
@@ -191,7 +155,7 @@ class DialogTranslator(
             }
             if (entry != null) entries.add(entry)
 
-            // A dialog button can carry a tooltip; it belongs to the same unit as its label.
+            // a button tooltip belongs to the same unit as its label
             if (widget is Button) {
                 val tooltip = tooltipEntry(widget, skipLocalized)
                 if (tooltip != null) entries.add(tooltip)
@@ -205,7 +169,6 @@ class DialogTranslator(
         return entries
     }
 
-    /** All widgets of a dialog, including the ones inside the scroll container of the content. */
     private fun widgets(screen: DialogScreen<*>): List<AbstractWidget> {
         val result = ArrayList<AbstractWidget>()
 
@@ -229,7 +192,6 @@ class DialogTranslator(
         }
     }
 
-    /** The tooltip of an option button; it is shown while the mouse rests on the button. */
     private fun tooltipEntry(button: Button, skipLocalized: Boolean): Entry? {
         val message = tooltipMessage(button) ?: return null
         if (message.string.isBlank()) return null
@@ -248,7 +210,6 @@ class DialogTranslator(
         return (tooltip as TooltipAccess).nekoMessage()
     }
 
-    /** A checkbox shows its label twice: in the message and in the text widget it draws. */
     private fun checkboxEntry(checkbox: Checkbox, skipLocalized: Boolean): Entry? {
         val message = checkbox.message
         if (message.string.isBlank()) return null
@@ -258,16 +219,13 @@ class DialogTranslator(
             val font = Minecraft.getInstance().font
             checkbox.message = shown
             textWidget.message = shown
-            // The checkbox was sized for the original label; let it grow or shrink with the shown one.
+            // checkbox was sized for the original label
             checkbox.adjustWidth(MAX_INPUT_WIDTH, font)
             checkbox.setHeight(maxOf(Checkbox.getBoxSize(font), textWidget.height))
         }
     }
 
-    /**
-     * A cycle button shows its name and the display of the selected option. Every option is
-     * collected up front, so switching the value does not need another request.
-     */
+    /** Cycle button: name + selected option display; all options pre-collected. */
     private fun cycleEntry(button: CycleButton<*>, skipLocalized: Boolean): Entry? {
         val access = button as CycleButtonAccess
         val displayState = access.nekoDisplayState()
@@ -297,10 +255,7 @@ class DialogTranslator(
         )
     }
 
-    /**
-     * A number slider shows a label and the current value. Only the label is translated; the
-     * number is taken from the message the slider built for the current position.
-     */
+    /** Slider: only the label is translated; the number comes from the message. */
     private fun sliderEntry(slider: AbstractSliderButton, skipLocalized: Boolean): Entry? {
         val label = (slider.message.contents as? TranslatableContents)?.args?.getOrNull(0) as? Component
             ?: return null
@@ -321,7 +276,6 @@ class DialogTranslator(
         return Part(component, segments, payload, requestable)
     }
 
-    /** Rebuilds a translatable component with one argument replaced, keeping the others. */
     private fun replaceArgument(source: Component, position: Int, replacement: Component): Component {
         val contents = source.contents as? TranslatableContents ?: return replacement
         val args = contents.args
@@ -335,7 +289,7 @@ class DialogTranslator(
     private companion object {
         const val BUTTON_SIZE = 20
 
-        /** Input controls are at most 1024 pixels wide, so the label of a checkbox may use that. */
+        /** Inputs are at most 1024 px wide. */
         const val MAX_INPUT_WIDTH = 1024
     }
 }

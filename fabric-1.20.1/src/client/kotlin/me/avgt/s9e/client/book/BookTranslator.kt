@@ -14,16 +14,7 @@ import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
 
-/**
- * Translation state of the book screens that are currently open.
- *
- * <p>Only the page the player is looking at is translated. Nothing is written to disk: closing
- * the book throws the state away, and reopening it starts from the original page again, which
- * then comes from the ordinary translation cache (or a fresh request).
- *
- * <p>A page behaves like a chat line: grey = original, yellow = translating, green = translated
- * (click to show the original again), red = failed (click to retry).
- */
+/** Translation state of open book screens; only the shown page. */
 class BookTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -39,10 +30,10 @@ class BookTranslator(
         var translation: String? = null
         var showingOriginal: Boolean = false
 
-        /** Bumped on every visible change so the screen knows it has to re-split the page text. */
+        /** Bumped on visible changes; the screen re-splits the page. */
         var version: Int = 0
 
-        /** Bumped when the shown page changes; answers for an older page are dropped. */
+        /** Bumped on page change; stale answers dropped. */
         var generation: Int = 0
     }
 
@@ -52,15 +43,11 @@ class BookTranslator(
 
     fun version(screen: BookViewScreen): Int = session(screen).version
 
-    /** True while the global `[T]` switch is on; hides the book button when it is off. */
     fun visible(): Boolean = config.enabled
 
-    /**
-     * Called once per frame before the page is drawn. A new page resets the state and, when
-     * automatic translation is enabled, starts the request right away.
-     */
+    /** Per-frame: a new page resets the state and starts auto translation. */
     fun onFrame(screen: BookViewScreen, page: Int, original: FormattedText) {
-        // Only components can be translated with their formatting; every real book page is one.
+        // only components carry formatting; every real page is one
         val component = original as? Component ?: return
 
         val session = session(screen)
@@ -80,7 +67,6 @@ class BookTranslator(
         if (config.enabled && config.autoTranslate) start(screen, session)
     }
 
-    /** The page the screen should display right now. */
     fun display(screen: BookViewScreen, original: FormattedText): FormattedText {
         val session = session(screen)
         if (session.state != State.DONE || session.showingOriginal) return original
@@ -102,12 +88,12 @@ class BookTranslator(
                 coordinator.forgetFailure(session.payload)
                 start(screen, session)
             }
-            // While a translation is running a click does nothing, like the chat marker.
+            // click during translation does nothing
             State.TRANSLATING -> Unit
         }
     }
 
-    /** Colour of the `T` glyph on the button, matching the chat marker colours. */
+    /** [T] colour; matches chat. */
     fun markerColor(screen: BookViewScreen): Int {
         val session = session(screen)
         return when (session.state) {
@@ -130,7 +116,7 @@ class BookTranslator(
 
         coordinator.requestForChat(session.payload).whenComplete { result, error ->
             Minecraft.getInstance().execute {
-                // The page may have been turned, or the book closed, while the model worked.
+                // page may have turned or book closed while the model worked
                 if (session.generation != generation) return@execute
                 if (Minecraft.getInstance().screen !== screen) return@execute
 

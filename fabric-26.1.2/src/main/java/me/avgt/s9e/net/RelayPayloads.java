@@ -7,26 +7,19 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/**
- * Wire payloads used to relay translation traffic between players through the server.
- *
- * <p>The server never interprets {@link #data()} - it only forwards opaque bytes to the
- * target player. This keeps the peer protocol entirely client side while still allowing
- * players connected through a vanilla-style server (with this mod installed) to talk to
- * each other.
- */
+/** Relay payloads; the server only forwards opaque bytes. */
 public final class RelayPayloads {
 	private RelayPayloads() {
 	}
 
-	/** Upper bound for the opaque peer message, small enough to stay well below packet limits. */
+	/** Stays well below packet limits. */
 	public static final int MAX_DATA = 16384;
 
 	public static final Identifier CHANNEL_TO_SERVER = Identifier.fromNamespaceAndPath("neko-translator", "relay_c2s");
 	public static final Identifier CHANNEL_TO_CLIENT = Identifier.fromNamespaceAndPath("neko-translator", "relay_s2c");
 	public static final Identifier CHANNEL_STATUS = Identifier.fromNamespaceAndPath("neko-translator", "relay_status");
 
-	/** Client -> server: deliver {@code data} to {@code target}. {@code token} is echoed back on failure. */
+	/** C2S: deliver {@code data} to {@code target}; {@code token} echoed on failure. */
 	public record ToServer(long token, UUID target, byte[] data) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<ToServer> TYPE = new CustomPacketPayload.Type<>(CHANNEL_TO_SERVER);
 
@@ -50,7 +43,7 @@ public final class RelayPayloads {
 		}
 	}
 
-	/** Server -> client: {@code data} sent by {@code from}. */
+	/** S2C: {@code data} sent by {@code from}. */
 	public record ToClient(UUID from, byte[] data) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<ToClient> TYPE = new CustomPacketPayload.Type<>(CHANNEL_TO_CLIENT);
 
@@ -73,7 +66,7 @@ public final class RelayPayloads {
 		}
 	}
 
-	/** Server -> client: the relay could not reach the target, {@code token} identifies the request. */
+	/** S2C: target unreachable; {@code token} identifies the request. */
 	public record Failed(long token, int reason) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<Failed> TYPE = new CustomPacketPayload.Type<>(CHANNEL_STATUS);
 

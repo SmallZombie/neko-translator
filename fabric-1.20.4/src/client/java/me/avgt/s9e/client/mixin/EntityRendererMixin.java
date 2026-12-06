@@ -9,14 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-/**
- * Replaces the text of a name tag with its translation.
- *
- * <p>Only the component passed to the renderer of the current frame is replaced; the entity's
- * own name is never touched. The call site is the one in {@code render}, so the score line a
- * player renderer adds below the name is left alone, and renderers that draw the name of their
- * item instead (item frames) are not affected.
- */
+/** Name tag translation; only the component of this frame is replaced. */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
 	@ModifyArgs(
@@ -27,7 +20,7 @@ public abstract class EntityRendererMixin {
 			)
 	)
 	private void neko$translatedNameTag(final Args args) {
-		// Player names are proper nouns and are never translated. The first argument is the entity.
+		// player names are proper nouns
 		if (args.get(0) instanceof Player) return;
 
 		Component original = args.get(1);

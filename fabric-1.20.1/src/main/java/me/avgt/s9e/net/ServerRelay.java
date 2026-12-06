@@ -7,14 +7,11 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * Server side of the peer relay. It is intentionally tiny: route a message to one player, or
- * tell the sender that the target is unreachable. No peer data is stored or logged.
- */
+/** Server side of the peer relay: route one payload, report the target unreachable. */
 public final class ServerRelay {
-	/** Reason code: target is not online, is the sender, or does not have the mod. */
+	/** Target offline, self, or mod missing. */
 	public static final int REASON_UNREACHABLE = 0;
-	/** Reason code: the payload was rejected by validation. */
+	/** Rejected by validation. */
 	public static final int REASON_REJECTED = 1;
 
 	private ServerRelay() {
@@ -26,8 +23,7 @@ public final class ServerRelay {
 			UUID target = buf.readUUID();
 			byte[] data = buf.readByteArray(RelayChannels.MAX_DATA);
 
-			// The handler runs on the network thread, so the actual routing is moved to the
-			// server thread.
+			// handler runs on the network thread; routing is moved to the server thread
 			server.execute(() -> forward(server, sender, token, target, data));
 		});
 	}
@@ -58,7 +54,7 @@ public final class ServerRelay {
 		}
 
 		if (!ServerPlayNetworking.canSend(target, RelayChannels.TO_CLIENT)) {
-			// The target is online but has no channel registered (mod missing on their side).
+			// target online but no channel (mod missing on their side)
 			fail(sender, token, REASON_UNREACHABLE);
 			return;
 		}

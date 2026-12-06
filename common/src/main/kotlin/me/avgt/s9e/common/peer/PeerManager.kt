@@ -15,18 +15,7 @@ import me.avgt.s9e.common.text.NekoText
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import me.avgt.s9e.common.translate.TranslationResult
 
-/**
- * Peer to peer layer: allow list, link list and the small request/response protocol that
- * travels through the platform relay.
- *
- * <p>Privacy rules enforced here:
- * <ul>
- *     <li>the API key and the API endpoint never leave this client;</li>
- *     <li>a translation failure is answered with a plain "failed" flag, never with the reason;</li>
- *     <li>requests are only served when {@code allowOthers} is on and the requester was
- *     explicitly allowed with {@code /t allow}.</li>
- * </ul>
- */
+/** Peer layer: allow/link lists and the request/response protocol over the relay. */
 class PeerManager(
     private val config: NekoConfig,
     private val transport: PeerTransport,
@@ -40,7 +29,6 @@ class PeerManager(
     val relayAvailable: Boolean
         get() = transport.isAvailable()
 
-    /** First linked player that is currently online, or {@code null}. */
     fun pickLinkedPlayer(): Pair<UUID, String>? =
         config.linked.entries.firstOrNull { transport.isOnline(it.key) }?.let { it.key to it.value }
 
@@ -70,7 +58,6 @@ class PeerManager(
             }
     }
 
-    /** Resolves with {@code null} when the link was established, or with the reason it was not. */
     fun link(target: UUID, name: String): CompletableFuture<NekoText?> {
         if (config.linked.containsKey(target)) {
             return CompletableFuture.completedFuture(null)
@@ -120,7 +107,6 @@ class PeerManager(
         return removed
     }
 
-    /** Handles a payload that arrived through the relay. */
     fun handleIncoming(from: UUID, data: ByteArray) {
         val root = try {
             JsonParser.parseString(String(data, Charsets.UTF_8)).asJsonObject
@@ -138,7 +124,6 @@ class PeerManager(
         }
     }
 
-    /** The relay reported that the target could not be reached. */
     fun handleRelayFailure(token: Long) {
         val entry = pending.remove(token) ?: return
         entry.future.complete(PeerReply(false, null, denied = false, relayFailed = true))
@@ -163,7 +148,7 @@ class PeerManager(
             when (result) {
                 is TranslationResult.Ok -> reply(from, token, ok = true, text = result.text, denied = false)
                 is TranslationResult.Err -> {
-                    // The reason is only reported locally; the requester just sees "failed".
+                    // reason reported locally; the requester only sees "failed"
                     onLocalError(NekoText.of("neko-translator.error.serve", nameOf(from), result.message))
                     reply(from, token, ok = false, text = null, denied = false)
                 }

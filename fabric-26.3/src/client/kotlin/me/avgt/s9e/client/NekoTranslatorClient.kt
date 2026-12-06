@@ -33,45 +33,33 @@ import net.minecraft.world.level.block.entity.SignText
 import net.minecraft.world.scores.Objective
 
 object NekoTranslatorClient : ClientModInitializer {
-    /** Translates or restores the item under the mouse while a container screen is open. */
     private lateinit var translateItemKey: KeyMapping
 
-    /** Translates or restores the text of the sign the crosshair is on. */
     private lateinit var translateSignKey: KeyMapping
 
-    /** Puts the original text of the sign the crosshair is on on the clipboard. */
     private lateinit var copySignKey: KeyMapping
 
-    /** Switches the visible boss bar names between original and translation. */
     private lateinit var translateBossbarKey: KeyMapping
 
-    /** Translates or restores the name tag of the entity the crosshair is on. */
     private lateinit var translateEntityNameKey: KeyMapping
 
-    /** Switches the tooltip of the advancement the mouse is on between original and translation. */
     private lateinit var translateAdvancementKey: KeyMapping
 
-    /** The key is only handled while a screen is open, so its repeat and release are tracked by hand. */
+    // key only works with a screen open; repeat and release tracked by hand
     private var itemKeyScreen: Screen? = null
     private var itemKeyDown = false
     private var advancementKeyDown = false
 
-    /** SDL scancode of `T`, the same physical key vanilla uses for chat. */
     private const val DEFAULT_ITEM_KEY = 23
 
-    /** SDL scancode of `T`, the same physical key vanilla uses for chat. */
     private const val DEFAULT_ADVANCEMENT_KEY = 23
 
-    /** SDL scancode of `G`. */
     private const val DEFAULT_SIGN_KEY = 10
 
-    /** SDL scancode of `G`. The crosshair rests on a sign or on an entity, never on both. */
     private const val DEFAULT_ENTITY_NAME_KEY = 10
 
-    /** SDL scancode of `;`. */
     private const val DEFAULT_COPY_KEY = 51
 
-    /** SDL scancode of `B`. */
     private const val DEFAULT_BOSSBAR_KEY = 5
 
     override fun onInitializeClient() {
@@ -119,8 +107,7 @@ object NekoTranslatorClient : ClientModInitializer {
             Neko.signs.tick()
             Neko.names.tick()
 
-            // Key events reach a mapping only while no screen is open, so the sign and entity
-            // keys cannot collide with the item key that lives inside container screens.
+            // screens eat keys, so the sign/entity keys cannot collide with the item key
             if (translateSignKey.consumeClick()) Neko.signs.toggleAimed()
             if (translateEntityNameKey.consumeClick()) Neko.names.toggleAimed()
             if (copySignKey.consumeClick()) Neko.signs.copyAimed()
@@ -130,33 +117,27 @@ object NekoTranslatorClient : ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register { Neko.shutdown() }
     }
 
-    /** Called by the HUD mixin for the title, the subtitle and the action bar message. */
     @JvmStatic
     fun hudText(component: Component): Component =
         if (Neko.ready) Neko.hud.title(component) else component
 
-    /** Called by the boss bar mixin for the name of one boss bar. */
     @JvmStatic
     fun bossbarText(component: Component): Component =
         if (Neko.ready) Neko.hud.bossbar(component) else component
 
-    /** Called by the boss bar mixin at the start of a frame. */
     @JvmStatic
     fun beginBossbarFrame() {
         if (Neko.ready) Neko.hud.beginBossbarFrame()
     }
 
-    /** Called by the [ItemStack] mixin to build the decorated tooltip of an item. */
     @JvmStatic
     fun itemTooltip(lines: List<Component>): List<Component> =
         if (Neko.ready) Neko.items.decorate(lines) else lines
 
-    /** Called by the HUD mixin for the name that vanilla shows above the hotbar. */
     @JvmStatic
     fun itemName(stack: ItemStack, original: Component): Component =
         if (Neko.ready) Neko.items.hudName(stack, original) else original
 
-    /** Called by the sign renderer mixin to build the lines that a sign draws. */
     @JvmStatic
     fun signLines(
         signText: SignText,
@@ -166,25 +147,19 @@ object NekoTranslatorClient : ClientModInitializer {
     ): Array<FormattedCharSequence> =
         if (Neko.ready) Neko.signs.display(signText, filtered, original) { prepare.apply(it) } else original
 
-    /** Called by the entity renderer to build the name tag that is drawn above an entity. */
     @JvmStatic
     fun entityName(component: Component): Component =
         if (Neko.ready) Neko.names.nameTag(component) else component
 
-    /**
-     * Called by the HUD mixin before the sidebar scoreboard is drawn. Returns true when the mod
-     * drew the sidebar itself, so vanilla must skip its own pass.
-     */
+    /** true: the mod drew the sidebar, vanilla must skip its own pass. */
     @JvmStatic
     fun scoreboard(graphics: GuiGraphicsExtractor, objective: Objective): Boolean =
         Neko.ready && Neko.scoreboards.display(graphics, objective)
 
-    /** Called by the GUI mixin for the style under the mouse; returns the style that is drawn. */
     @JvmStatic
     fun hoverStyle(style: Style): Style =
         if (Neko.ready) Neko.hovers.style(style) else style
 
-    /** Called by the GUI mixin while the tooltip of a hovered item is built. */
     @JvmStatic
     fun beginItemHover() {
         if (Neko.ready) Neko.items.beginHoverTooltip()
@@ -195,7 +170,6 @@ object NekoTranslatorClient : ClientModInitializer {
         if (Neko.ready) Neko.items.endHoverTooltip()
     }
 
-    /** Called by the text display renderer to replace the layout of a translated display. */
     @JvmStatic
     fun textDisplayInfo(
         entity: Display.TextDisplay,
@@ -203,10 +177,7 @@ object NekoTranslatorClient : ClientModInitializer {
     ): Display.TextDisplay.CachedInfo =
         if (Neko.ready) Neko.displays.info(entity, splitter) else entity.cacheDisplay(splitter)
 
-    /**
-     * Called by the [Screen] mixin before a screen handles a key. Returns true when the key was
-     * the item binding and was consumed.
-     */
+    /** true: key consumed. */
     @JvmStatic
     fun onItemKeyPress(screen: Screen, event: KeyEvent): Boolean {
         if (!Neko.ready) return false
@@ -217,7 +188,7 @@ object NekoTranslatorClient : ClientModInitializer {
 
         if (screen !is AbstractContainerScreen<*>) return false
         if (!translateItemKey.matches(event)) return false
-        // Holding the key must not toggle the item on every auto-repeat.
+        // holding the key must not toggle on every auto-repeat
         if (itemKeyDown) return true
 
         val focused = screen.focused
@@ -235,16 +206,13 @@ object NekoTranslatorClient : ClientModInitializer {
 
     // --- advancement screen ------------------------------------------------------------
 
-    /**
-     * Called by the [Screen] mixin before a screen handles a key. Returns true when the key was
-     * the advancement binding and was consumed.
-     */
+    /** true: key consumed. */
     @JvmStatic
     fun onAdvancementKeyPress(screen: Screen, event: KeyEvent): Boolean {
         if (!Neko.ready) return false
         if (screen !is AdvancementsScreen) return false
         if (!translateAdvancementKey.matches(event)) return false
-        // Holding the key must not switch the tooltip on every auto-repeat.
+        // holding the key must not switch on every auto-repeat
         if (advancementKeyDown) return true
 
         advancementKeyDown = true
@@ -257,18 +225,15 @@ object NekoTranslatorClient : ClientModInitializer {
         if (translateAdvancementKey.matches(event)) advancementKeyDown = false
     }
 
-    /** Called by the advancement screen for its window title and by the toast for the advancement name. */
     @JvmStatic
     fun advancementTitle(component: Component): Component =
         if (Neko.ready) Neko.advancements.title(component) else component
 
-    /** Called by the widget before its tooltip is drawn. */
     @JvmStatic
     fun advancementHover(display: DisplayInfo) {
         if (Neko.ready) Neko.advancements.hover(display)
     }
 
-    /** Called by the widget for the title and the description lines of its tooltip. */
     @JvmStatic
     fun advancementLines(
         display: DisplayInfo,
@@ -280,23 +245,19 @@ object NekoTranslatorClient : ClientModInitializer {
         width: Int,
     ): Boolean = Neko.ready && Neko.advancements.drawLines(display, title, graphics, x, y, color, width)
 
-    /** Called at the start of every advancement screen frame. */
     @JvmStatic
     fun beginAdvancementFrame() {
         if (Neko.ready) Neko.advancements.beginFrame()
     }
 
-    /** Called by the chat mixin before a message is stored in the chat history. */
     @JvmStatic
     fun decorateChat(contents: Component): Component = Neko.chat.decorate(contents)
 
-    /** Called by the chat mixin after a message was stored in the chat history. */
     @JvmStatic
     fun afterChatAdd(chat: ChatComponent, source: GuiMessageSource) {
         Neko.chat.afterAdd(chat, source)
     }
 
-    /** Called when the player clicks a `[T]` marker. */
     @JvmStatic
     fun onMarkerClick(id: Long) {
         Neko.chat.onClick(id)
@@ -304,11 +265,9 @@ object NekoTranslatorClient : ClientModInitializer {
 
     // --- book screen -------------------------------------------------------------------
 
-    /** Whether the book translate button is shown at all (follows the global `[T]` switch). */
     @JvmStatic
     fun bookVisible(): Boolean = Neko.books.visible()
 
-    /** Called before a book frame is drawn; notices page turns and starts auto translation. */
     @JvmStatic
     fun onBookFrame(screen: BookViewScreen, page: Int, original: Component) {
         Neko.books.onFrame(screen, page, original)
@@ -317,7 +276,6 @@ object NekoTranslatorClient : ClientModInitializer {
     @JvmStatic
     fun bookVersion(screen: BookViewScreen): Int = Neko.books.version(screen)
 
-    /** Replaces the page text with its translation while the page is shown translated. */
     @JvmStatic
     fun bookPage(screen: BookViewScreen, original: Component): Component = Neko.books.display(screen, original)
 
@@ -331,27 +289,22 @@ object NekoTranslatorClient : ClientModInitializer {
 
     // --- dialog screen -----------------------------------------------------------------
 
-    /** Whether the dialog translate button is shown at all (follows the global `[T]` switch). */
     @JvmStatic
     fun dialogVisible(): Boolean = Neko.ready && Neko.dialogs.visible()
 
-    /** Creates the `T` button of one dialog; the mixin adds it to the title row. */
     @JvmStatic
     fun dialogButton(screen: DialogScreen<*>): Button = Neko.dialogs.button(screen)
 
-    /** Called once after a dialog built its widgets. */
     @JvmStatic
     fun onDialogInit(screen: DialogScreen<*>, button: Button) {
         if (Neko.ready) Neko.dialogs.onInit(screen, button)
     }
 
-    /** Called before a dialog draws; puts a finished translation on the widgets. */
     @JvmStatic
     fun onDialogFrame(screen: DialogScreen<*>) {
         if (Neko.ready) Neko.dialogs.onFrame(screen)
     }
 
-    /** Called when the `T` button of a dialog is pressed. */
     @JvmStatic
     fun onDialogButton(screen: DialogScreen<*>) {
         if (Neko.ready) Neko.dialogs.click(screen)

@@ -5,64 +5,49 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.LineGroup.State
 import me.avgt.s9e.client.util.Feed
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.text.NekoText
 import me.avgt.s9e.common.translate.TranslationCoordinator
+import me.avgt.s9e.common.translate.TranslationResult
+import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.level.block.entity.SignBlockEntity
 import net.minecraft.world.level.block.entity.SignText
 import net.minecraft.world.phys.BlockHitResult
 
-/**
- * Translation of the text of the sign the player aims at.
- *
- * <p>One side of a sign is one unit: its lines are translated together, shown together and
- * switched back together, and one coloured `[T]` behind the last line describes that unit
- * (grey = original, yellow = working, green = translation shown, red = failed). The marker has
- * no tooltip - the crosshair can never rest on it. Sign text is a layout of up to four short
- * lines, so a line whose translation is wider than the sign is cut at the sign's own limit;
- * the `copy sign` key exists to read the full original in chat instead.
- *
- * <p>With automatic translation on a sign is translated once the crosshair rested on it for
- * [DWELL] ticks, so signs that are merely swept over are left alone. The same text always
- * shares the same state, which means two identical signs are translated once and look alike.
- */
+/** Sign side translation for the aimed sign. */
 class SignTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One sign line together with the styled segments it is built from. */
     private class Line(val component: Component, val segments: List<StyledSegment>, val needsTranslation: Boolean) {
         val payload: String = StyledText.payload(segments)
         val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
     }
 
-    private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String) {
+    private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String, val language: String) {
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
-    /** The parsed lines of one [SignText]; the renderer asks for them on every frame. */
-    private class Cached(val filtered: Boolean, val language: String, val generation: Int, val parsed: Parsed)
+    private class Cached(val filtered: Boolean, val generation: Int, val parsed: Parsed)
 
-    private val entries = object : LinkedHashMap<String, LineGroup>() {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
+    private val entries = object : LinkedHashMap<String, SignGroup>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SignGroup>): Boolean =
             size > MAX_ENTRIES
     }
 
     private val parsed = IdentityHashMap<SignText, Cached>()
 
-    /** The sign the crosshair rested on last tick, and how many ticks it has been resting there. */
     private var aimed: SignText? = null
     private var dwell = 0
 
-    /**
-     * Called by the renderer for every side of every visible sign: shows the translation and
-     * hangs the `[T]` behind the last line.
-     */
+    /** Sign render hook: translated lines, [T] on the last one. */
     fun display(
         signText: SignText,
         filtered: Boolean,
@@ -82,8 +67,7 @@ class SignTranslator(
             result[index] = prepare(shown)
         }
 
-        // The marker goes behind the last line that carries something. At least one line is
-        // requestable here, so this always finds one.
+        // [T] goes on the last non-empty line; at least one requestable line exists here
         val last = parsed.lines.indexOfLast { it.requestable || it.component.string.isNotBlank() }
         result[last] = FormattedCharSequence.composite(
             result[last],
@@ -92,7 +76,6 @@ class SignTranslator(
         return result
     }
 
-    /** Follows the crosshair and starts the automatic translation of a sign that is looked at. */
     fun tick() {
         val minecraft = Minecraft.getInstance()
         val player = minecraft.player
@@ -119,10 +102,9 @@ class SignTranslator(
         if (!parsed.hasWork) return
 
         val entry = entryOf(parsed)
-        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+        if (entry.state == State.IDLE) entry.start(coordinator)
     }
 
-    /** Handles the `translate sign` key: translate, show the original, or retry. */
     fun toggleAimed(): Boolean {
         if (!config.enabled) return false
 
@@ -138,7 +120,6 @@ class SignTranslator(
         return true
     }
 
-    /** Handles the `copy sign` key: puts the original text of the aimed sign on the clipboard. */
     fun copyAimed(): Boolean {
         if (!config.enabled) return false
 
@@ -170,8 +151,8 @@ class SignTranslator(
         return minecraft.level?.getBlockEntity(pos) as? SignBlockEntity
     }
 
-    private fun entryOf(parsed: Parsed): LineGroup = entries.getOrPut(parsed.key) {
-        LineGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable })
+    private fun entryOf(parsed: Parsed): SignGroup = entries.getOrPut(parsed.key) {
+        SignGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.language)
     }
 
     private fun parse(signText: SignText, filtered: Boolean): Parsed {
@@ -179,32 +160,93 @@ class SignTranslator(
         val generation = LanguageKeys.generation
 
         parsed[signText]?.let {
-            if (it.filtered == filtered && it.language == language && it.generation == generation) return it.parsed
+            if (it.filtered == filtered && it.parsed.language == language && it.generation == generation) {
+                return it.parsed
+            }
         }
 
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language == LanguageKeys.clientLanguage()
         val lines = signText.getMessages(filtered).map { component ->
             Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component))
         }
         val payloads = lines.map { it.payload }
-        val result = Parsed(lines, payloads, LineGroup.key(language, payloads))
+        val result = Parsed(lines, payloads, LineGroup.key(language, payloads), language)
 
         if (parsed.size >= MAX_PARSED) parsed.clear()
-        parsed[signText] = Cached(filtered, language, generation, result)
+        parsed[signText] = Cached(filtered, generation, result)
         return result
     }
 
-    /** The translated component of one line, or {@code null} when the original has to be shown. */
-    private fun translated(entry: LineGroup?, line: Line, index: Int): Component? {
+    /** null: show the original. */
+    private fun translated(entry: SignGroup?, line: Line, index: Int): Component? {
         val text = entry?.translation(index) ?: return null
 
-        // The model did not keep the segment markers; show the plain text, like a chat line.
+        // markers lost: plain text
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
     }
 
+    /** Sign side: one request for all lines, split back by newline. */
+    private class SignGroup(
+        private val payloads: List<String>,
+        private val requestable: BooleanArray,
+        private val language: String,
+    ) {
+        private val translations = arrayOfNulls<String>(payloads.size)
+        private val request = payloads.joinToString("\n")
+
+        var state = State.IDLE
+            private set
+
+        private var showingOriginal = false
+
+        fun translation(index: Int): String? {
+            if (state != State.DONE || showingOriginal || !requestable[index]) return null
+            return translations[index]?.takeIf(String::isNotBlank)
+        }
+
+        fun markerStyle(): Style = Style.EMPTY.withColor(when (state) {
+            State.TRANSLATING -> ChatFormatting.YELLOW
+            State.DONE -> if (showingOriginal) ChatFormatting.GRAY else ChatFormatting.GREEN
+            State.FAILED -> ChatFormatting.RED
+            State.IDLE -> ChatFormatting.GRAY
+        })
+
+        fun toggle(coordinator: TranslationCoordinator) {
+            when (state) {
+                State.IDLE -> start(coordinator)
+                State.TRANSLATING -> Unit
+                State.DONE -> showingOriginal = !showingOriginal
+                State.FAILED -> {
+                    coordinator.forgetFailure(request, language)
+                    start(coordinator)
+                }
+            }
+        }
+
+        fun start(coordinator: TranslationCoordinator) {
+            translations.fill(null)
+            showingOriginal = false
+            state = State.TRANSLATING
+            coordinator.requestForChat(request).whenComplete { result, _ ->
+                Minecraft.getInstance().execute {
+                    if (result is TranslationResult.Ok) {
+                        val lines = result.text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+                        if (lines.size == payloads.size) {
+                            lines.forEachIndexed { index, line -> translations[index] = line }
+                            state = State.DONE
+                            return@execute
+                        }
+                        coordinator.forgetTranslation(request, language)
+                    }
+                    state = State.FAILED
+                    Feed.error((result as? TranslationResult.Err)?.message
+                        ?: NekoText.of("neko-translator.error.translate_failed"))
+                }
+            }
+        }
+    }
+
     private companion object {
-        /** How many ticks the crosshair has to rest on a sign before it is translated. */
         const val DWELL = 4
         const val MAX_ENTRIES = 256
         const val MAX_PARSED = 512

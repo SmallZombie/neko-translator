@@ -10,21 +10,7 @@ import me.avgt.s9e.common.log.NekoLog
 import me.avgt.s9e.common.peer.PeerManager
 import me.avgt.s9e.common.text.NekoText
 
-/**
- * Central scheduling point for translations.
- *
- * <p>Two layers of de-duplication are applied:
- * <ul>
- *     <li>[apiJobs] guarantees that one sentence is only sent to the configured API once.
- *     Peer requests arriving while the local player translates the same sentence simply wait
- *     for that job and receive its result - success or failure.</li>
- *     <li>[routeJobs] de-duplicates the local player's own requests, including the ones that are
- *     served by a linked player.</li>
- * </ul>
- *
- * <p>Routing is strict on purpose: when delegation is enabled and a player is linked, a peer
- * failure is reported as a failure and the local API is *not* used behind the player's back.
- */
+/** Schedules translations; dedups API and routed jobs; strict routing, no silent local fallback. */
 class TranslationCoordinator(
     private val config: NekoConfig,
     private val cache: TranslationCache,
@@ -38,7 +24,6 @@ class TranslationCoordinator(
     private val routeJobs = ConcurrentHashMap<String, CompletableFuture<TranslationResult>>()
     private val failures = ConcurrentHashMap<String, Failure>()
 
-    /** Translates a chat line for the local player, delegating to a linked player when enabled. */
     fun requestForChat(text: String): CompletableFuture<TranslationResult> {
         val language = config.language(autoLanguage())
         val key = TranslationCache.key(text, language)
@@ -65,14 +50,19 @@ class TranslationCoordinator(
         return promise
     }
 
-    /** Serves a request coming from another player. Always uses the local API so peer chains cannot loop. */
+    /** Serves a request from another player; local API only, so chains cannot loop. */
     fun provideForPeer(text: String, language: String): CompletableFuture<TranslationResult> {
         return localJob(TranslationCache.key(text, language), text, language, "serve")
     }
 
-    /** Forgets a cached failure so the next attempt really hits the network. */
-    fun forgetFailure(text: String) {
-        failures.remove(TranslationCache.key(text, config.language(autoLanguage())))
+    /** Forgets a cached failure; [language] is the request's, defaulting to the current target. */
+    fun forgetFailure(text: String, language: String = config.language(autoLanguage())) {
+        failures.remove(TranslationCache.key(text, language))
+    }
+
+    /** Drops a cached translation a caller could not use. */
+    fun forgetTranslation(text: String, language: String = config.language(autoLanguage())) {
+        cache.remove(TranslationCache.key(text, language))
     }
 
     fun clearFailures() {

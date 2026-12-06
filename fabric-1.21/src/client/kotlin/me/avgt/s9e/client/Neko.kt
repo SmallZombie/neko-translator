@@ -26,14 +26,11 @@ import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 
-/**
- * Process wide state of the client mod: settings, cache, HTTP client, peer layer and the
- * chat translator. Only the wiring lives here - the logic itself is in the common module.
- */
+/** Process-wide client state: settings, cache, HTTP, peers, translators. */
 object Neko {
     private var initialized = false
 
-    /** False until [init] finished; mixin callbacks can fire while the game is still starting. */
+    /** False until [init] finished; mixin callbacks can fire during startup. */
     val ready: Boolean
         get() = initialized
             && this::items.isInitialized
@@ -76,7 +73,6 @@ object Neko {
     lateinit var advancements: AdvancementTranslator
         private set
 
-    /** Latest model list fetched from the configured endpoint. */
     @Volatile
     var availableModels: List<String> = emptyList()
 
@@ -117,14 +113,7 @@ object Neko {
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }
 
-    /**
-     * Forgets the in-memory state of everything that is translated while it is shown, so text
-     * that is on screen when the cache is cleared is requested again instead of keeping the
-     * result of the cleared cache.
-     *
-     * <p>Chat keeps its state: its history is not "currently shown" and the `[T]` markers of old
-     * messages have to keep working.
-     */
+    /** Drops in-memory state after a cache clear; chat keeps its [T] markers. */
     fun resetTranslators() {
         if (!initialized) return
         createTranslators()
@@ -142,7 +131,6 @@ object Neko {
         advancements = AdvancementTranslator(config, coordinator) { language() }
     }
 
-    /** Effective target language of the local client. */
     fun language(): String = config.language(clientLanguage())
 
     private fun clientLanguage(): String = Minecraft.getInstance().options.languageCode.lowercase()

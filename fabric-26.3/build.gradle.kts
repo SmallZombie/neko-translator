@@ -8,11 +8,6 @@ plugins {
 }
 
 repositories {
-	// Add repositories to retrieve artifacts from in here.
-	// You should only use this when depending on other mods because
-	// Loom adds the essential maven repositories to download Minecraft and libraries from automatically.
-	// See https://docs.gradle.org/current/userguide/declaring_repositories.html
-	// for more information about repositories.
 }
 
 loom {
@@ -26,11 +21,9 @@ loom {
 	}
 }
 
-/** Shared properties live in the root gradle.properties, module specific ones as "[module].[key]". */
 fun prop(key: String): String =
 	providers.gradleProperty("${project.name}.$key").orElse(providers.gradleProperty(key)).get()
 
-// Mod version + target Minecraft version
 version = "${rootProject.version}+mc${prop("minecraft_version")}"
 
 base {
@@ -41,11 +34,9 @@ dependencies {
 	minecraft("com.mojang:minecraft:${prop("minecraft_version")}")
 	implementation("net.fabricmc:fabric-loader:${prop("loader_version")}")
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation("net.fabricmc.fabric-api:fabric-api:${prop("fabric_api_version")}")
 	implementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
 
-	// Loader/version independent logic, merged into this jar below.
 	implementation(project(":common"))
 }
 
@@ -65,8 +56,7 @@ tasks.processResources {
 		)
 	}
 
-	// Shared assets (icon, language files) live in :common so every module ships the same files.
-	// They are copied into this module's resources, which is also what the dev client loads.
+	// shared assets from :common; the dev client loads them from here
 	from(project(":common").file("src/main/resources"))
 }
 
@@ -81,9 +71,6 @@ kotlin {
 }
 
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
 	sourceCompatibility = JavaVersion.VERSION_25
@@ -96,8 +83,7 @@ tasks.jar {
 	val projectName = rootProject.name
 	inputs.property("projectName", projectName)
 
-	// The common module is not a mod on its own: its classes are merged into this jar.
-	// Its resources were already copied in by processResources, so skip them here.
+	// classes merged in; assets already copied by processResources
 	from(commonMain.output) {
 		exclude("assets/**")
 	}
@@ -111,7 +97,6 @@ tasks.named<Jar>("sourcesJar") {
 	from(commonMain.allSource)
 }
 
-// configure the maven publication
 publishing {
 	publications {
 		register<MavenPublication>("mavenJava") {
@@ -119,11 +104,6 @@ publishing {
 		}
 	}
 
-	// See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
 	repositories {
-		// Add repositories to publish to here.
-		// Notice: This block does NOT have the same function as the block in the top level.
-		// The repositories here will be used for publishing your artifact, not for
-		// retrieving dependencies.
-	}
+		}
 }

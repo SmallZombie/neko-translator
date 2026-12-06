@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.client.Minecraft
 import net.minecraft.network.FriendlyByteBuf
 
-/** Fabric implementation of the peer transport: custom channels relayed by the server. */
 object FabricPeerTransport : PeerTransport {
     override fun isAvailable(): Boolean = ClientPlayNetworking.canSend(RelayChannels.TO_SERVER)
 

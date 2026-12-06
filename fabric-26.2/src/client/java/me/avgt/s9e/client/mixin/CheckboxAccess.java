@@ -5,10 +5,7 @@ import net.minecraft.client.gui.components.MultiLineTextWidget;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/**
- * Lets the dialog translator reach the text widget a checkbox draws next to its box. The
- * checkbox keeps the label twice (message and text widget), so both have to be updated.
- */
+/** Checkbox keeps its label twice (message + text widget). */
 @Mixin(Checkbox.class)
 public interface CheckboxAccess {
 	@Accessor("textWidget")

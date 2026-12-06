@@ -7,13 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/**
- * Replaces the layout a text display draws with the layout of its translation.
- *
- * <p>Only the cached layout of the current text is replaced; the entity's own text is never
- * touched, so nothing is written back and the vanilla cache of the original stays intact for
- * the moment the switch is turned off.
- */
+/** Swaps the drawn layout for the translation; entity text untouched. */
 @Mixin(DisplayRenderer.TextDisplayRenderer.class)
 public abstract class TextDisplayRendererMixin {
 	@Redirect(

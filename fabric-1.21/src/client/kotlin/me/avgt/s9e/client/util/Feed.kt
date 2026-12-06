@@ -5,7 +5,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** Small helpers for printing status lines into the vanilla chat HUD. */
+/** Chat status line helpers. */
 object Feed {
     private val PREFIX: Component = Component.literal("[Neko Translator] ").withStyle(ChatFormatting.AQUA)
 

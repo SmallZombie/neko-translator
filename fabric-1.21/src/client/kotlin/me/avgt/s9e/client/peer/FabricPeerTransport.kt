@@ -7,7 +7,6 @@ import me.avgt.s9e.net.RelayPayloads
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.client.Minecraft
 
-/** Fabric implementation of the peer transport: custom payloads relayed by the server. */
 object FabricPeerTransport : PeerTransport {
     override fun isAvailable(): Boolean = try {
         ClientPlayNetworking.canSend(RelayPayloads.CHANNEL_TO_SERVER)

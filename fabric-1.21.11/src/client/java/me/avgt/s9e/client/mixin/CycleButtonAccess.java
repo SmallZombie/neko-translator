@@ -6,11 +6,7 @@ import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-/**
- * Lets the dialog translator read the parts a cycle button draws: its name, the display text of
- * every value and the way both are combined. With that the translator can rebuild the button
- * text from translated parts whenever the selected value changes.
- */
+/** Cycle button parts: name, value displays, how they are combined. */
 @Mixin(CycleButton.class)
 public interface CycleButtonAccess {
 	@Accessor("name")

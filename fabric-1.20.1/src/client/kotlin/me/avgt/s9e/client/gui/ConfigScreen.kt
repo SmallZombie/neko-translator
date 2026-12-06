@@ -17,12 +17,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
-/**
- * The `/t config` settings page.
- *
- * <p>The layout is deliberately compact (320x280); everything is positioned from
- * [panelLeft]/[panelTop] and only the smallest windows clip the bottom.
- */
+/** `/t config` page; compact 320x280 layout anchored at [panelLeft]/[panelTop]. */
 class ConfigScreen : Screen(Component.translatable("neko-translator.config.title")) {
     private lateinit var baseUrlBox: EditBox
     private lateinit var apiKeyBox: EditBox
@@ -62,7 +57,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
         apiKeyBox.setMaxLength(1000)
         apiKeyBox.setHint(Component.literal("sk-..."))
         apiKeyBox.value = config.apiKey
-        // One star per character keeps the drawn length and the cursor math equal to the real value.
+        // one star per char keeps the drawn width and the cursor math equal to the value
         apiKeyBox.setFormatter { text, _ ->
             if (apiKeyBox.isFocused) FormattedCharSequence.forward(text, Style.EMPTY)
             else FormattedCharSequence.forward("*".repeat(text.length), Style.EMPTY)
@@ -171,10 +166,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
         )
     }
 
-    /**
-     * 1.20.1 has no checkbox builder and no change callback, so the toggle is reported from the
-     * widget itself.
-     */
+    /** 1.20.1 has no checkbox builder and no change callback. */
     private fun checkbox(x: Int, y: Int, label: Component, selected: Boolean, onChange: (Boolean) -> Unit): Checkbox =
         object : Checkbox(x, y, CHECKBOX_LABEL_OFFSET + font.width(label), 20, label, selected) {
             override fun onPress() {
@@ -283,7 +275,6 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
     companion object {
         private const val PANEL_HEIGHT = 280
 
-        /** Width of the checkbox sprite plus the gap vanilla leaves before the label. */
         private const val CHECKBOX_LABEL_OFFSET = 24
     }
 }

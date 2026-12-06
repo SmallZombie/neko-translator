@@ -18,7 +18,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.client.Minecraft
 
-/** Registers the client side `/t` command tree. */
 object NekoCommands {
     fun register(dispatcher: CommandDispatcher<FabricClientCommandSource>) {
         dispatcher.register(
@@ -30,10 +29,7 @@ object NekoCommands {
                 .then(
                     ClientCommandManager.literal("config").executes { _ ->
                         NekoLog.info("/t config requested")
-                        // The chat screen closes right after a submitted command, and other
-                        // callers may replace the screen afterwards as well; a screen opened
-                        // now would be thrown away (and the chat would save its input as a
-                        // draft). Open the config on the next tick instead.
+                        // chat closes after a submitted command and saves the input as a draft; open next tick
                         NekoScreens.open { ConfigScreen() }
                         1
                     }
@@ -76,7 +72,7 @@ object NekoCommands {
         val raw = context.getArgument("targets", String::class.java)
 
         try {
-            // 允许时不能选自己（自己不需要委托自己）；取消允许时保留自己，方便清掉旧配置里误加的记录。
+            // allow: cannot pick yourself; disallow: keep yourself to clean old configs
             val players = PlayerRefs.resolve(raw, allowSelf = !add, multiple = true)
 
             if (add) {
@@ -288,7 +284,6 @@ object NekoCommands {
     private fun onOff(value: Boolean): NekoText =
         NekoText.of(if (value) "neko-translator.command.on" else "neko-translator.command.off")
 
-    /** Player name / selector completion for `allow`, `disallow`, `link` and `unlink`. */
     private val TARGET_SUGGESTIONS = SuggestionProvider<FabricClientCommandSource> { _, builder ->
         suggestTargets(builder)
     }

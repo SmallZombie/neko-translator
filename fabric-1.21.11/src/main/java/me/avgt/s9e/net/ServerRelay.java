@@ -5,14 +5,11 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/**
- * Server side of the peer relay. It is intentionally tiny: route a payload to one player,
- * or tell the sender that the target is unreachable. No peer data is stored or logged.
- */
+/** Server side of the peer relay: route one payload, or report the target unreachable. */
 public final class ServerRelay {
-	/** Reason code: target is not online, is the sender, or does not have the mod. */
+	/** Target offline, self, or mod missing. */
 	public static final int REASON_UNREACHABLE = 0;
-	/** Reason code: the payload was rejected by validation. */
+	/** Rejected by validation. */
 	public static final int REASON_REJECTED = 1;
 
 	private ServerRelay() {
@@ -47,7 +44,7 @@ public final class ServerRelay {
 			}
 
 			if (!ServerPlayNetworking.canSend(target, RelayPayloads.ToClient.TYPE)) {
-				// The target is online but has no channel registered (mod missing on their side).
+				// target online but no channel (mod missing on their side)
 				fail(sender, payload.token(), REASON_UNREACHABLE);
 				return;
 			}

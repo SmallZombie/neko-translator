@@ -11,15 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Appends the clickable [T] marker to every chat message before it is stored.
- *
- * <p>1.21.11 has two overloads instead of a {@code GuiMessageSource}: the three argument
- * one for server chat and the one argument one that both server system chat (`/say`,
- * server notices) and client side text (vanilla hints) use. There is no cheap way to tell
- * those apart, so every message is treated as a chat line here; only messages that start
- * with our own prefix are skipped by the decorator.
- */
+/** Appends [T]; 1.21.11 cannot tell system chat from client text, so skip by prefix. */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	private static final String ADD_MESSAGE =

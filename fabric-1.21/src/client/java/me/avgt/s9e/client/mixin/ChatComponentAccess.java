@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Gives the chat translator access to the stored chat lines and the scroll position. */
+/** Chat lines and scroll position for the translator. */
 @Mixin(ChatComponent.class)
 public interface ChatComponentAccess {
 	@Accessor("allMessages")

@@ -11,31 +11,22 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.chunk.LevelChunk
 
-/**
- * Entries of the mod in the debug screen the `debug options` key opens (F3 + F6 by default).
- *
- * <p>`translation_queue` shows what the translator is working on. `translation_requests` draws
- * nothing: its status is the switch for the request/response traffic log, and both "in overlay"
- * and "always on" mean on.
- */
+/** Debug screen entries; the `translation_requests` status is the traffic log switch. */
 object NekoDebugEntries {
     private val QUEUE = Identifier.fromNamespaceAndPath("neko-translator", "translation_queue")
     private val REQUESTS = Identifier.fromNamespaceAndPath("neko-translator", "translation_requests")
 
-    /** Called by the mixin once vanilla filled its entry registry, which has no public register. */
     @JvmStatic
     fun registerEntries(entries: MutableMap<Identifier, DebugScreenEntry>) {
         entries[QUEUE] = QueueEntry
         entries[REQUESTS] = RequestLogEntry
     }
 
-    /** Called by the mixin after the entry list was rebuilt, i.e. after every status change. */
     @JvmStatic
     fun syncRequestLogging(list: DebugScreenEntryList) {
         OpenAiClient.requestLogging = list.getStatus(REQUESTS) != DebugScreenEntryStatus.NEVER
     }
 
-    /** What the translator is doing right now, one line per request. */
     private object QueueEntry : DebugScreenEntry {
         override fun display(
             displayer: DebugScreenDisplayer,
@@ -65,7 +56,6 @@ object NekoDebugEntries {
         }
     }
 
-    /** Draws nothing; the status of this entry switches the console traffic log on and off. */
     private object RequestLogEntry : DebugScreenEntry {
         override fun display(
             displayer: DebugScreenDisplayer,

@@ -9,10 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Gives the dialog translator a point before the widgets of a dialog are drawn: a finished
- * translation can then be put on the widgets for this frame. Only dialogs are touched.
- */
+/** Per-frame hook before the widgets draw, so a finished translation lands this frame. */
 @Mixin(Screen.class)
 public abstract class ScreenRenderMixin {
 	@Inject(method = "extractRenderState", at = @At("HEAD"))

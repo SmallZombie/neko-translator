@@ -14,24 +14,12 @@ import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerScoreEntry
 import net.minecraft.world.scores.PlayerTeam
 
-/**
- * Translation of the sidebar scoreboard: its title and every line.
- *
- * <p>The panel is laid out from its own text - the width is measured before anything is drawn -
- * so a translated line cannot be swapped in afterwards. While the switch is on the whole sidebar
- * is therefore drawn here instead of by vanilla, with the same layout and colours.
- *
- * <p>One scoreboard is one unit: the title and the lines are requested on their own, and the
- * single `[T]` behind the title describes all of them (grey = original, yellow = working,
- * green = translation shown, red = failed). The switch is the only master switch, [NekoConfig.autoTranslate]
- * has no effect on it.
- */
+/** Sidebar translation: the panel is sized from its text, so it is drawn here. */
 class ScoreboardTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    /** One text of the sidebar, together with the segments it is built from. */
     private class Text(
         val component: Component,
         val segments: List<StyledSegment>,
@@ -41,7 +29,6 @@ class ScoreboardTranslator(
         val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
     }
 
-    /** One line of the sidebar: the name on the left and the score on the right. */
     private class Row(val name: Text, val score: Component)
 
     private class Parsed(val title: Text, val rows: List<Row>, language: String) {
@@ -58,10 +45,7 @@ class ScoreboardTranslator(
             size > MAX_GROUPS
     }
 
-    /**
-     * Draws the sidebar of [objective] with its translation and returns true; false leaves the
-     * sidebar to vanilla (the switch is off or nothing on it can be translated).
-     */
+    /** Draws the translated sidebar; false leaves it to vanilla. */
     fun display(graphics: GuiGraphicsExtractor, objective: Objective): Boolean {
         if (!config.enabled || !config.translateScoreboard) return false
 
@@ -75,10 +59,8 @@ class ScoreboardTranslator(
         return true
     }
 
-    /** The texts of the sidebar as the game would show them, split into what is sent. */
     private fun parse(objective: Objective): Parsed {
         val language = language()
-        // A translation is only pointless when the target is what the client already shows.
         val skipLocalized = language == LanguageKeys.clientLanguage()
         val scoreboard = objective.scoreboard
         val format = objective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT)
@@ -105,7 +87,6 @@ class ScoreboardTranslator(
         return Text(component, segments, payload, !skipLocalized || LanguageKeys.hasForeignText(component))
     }
 
-    /** Vanilla layout with translated text; the marker widens the title and the panel with it. */
     private fun draw(graphics: GuiGraphicsExtractor, parsed: Parsed, group: LineGroup) {
         val minecraft = Minecraft.getInstance()
         val font = minecraft.font
@@ -151,25 +132,22 @@ class ScoreboardTranslator(
         }
     }
 
-    /** The text of one line as it is shown: its translation while there is one, else the original. */
     private fun show(text: Text, group: LineGroup, index: Int): Component {
         val translated = group.translation(index) ?: return text.component
 
-        // The model did not keep the segment markers; show the plain text, like a chat line.
+        // markers lost: plain text
         return StyledText.rebuild(translated, text.segments)
             ?: Component.literal(StyledText.stripMarkers(translated))
     }
 
     private companion object {
-        /** Vanilla order of the sidebar: the highest score first, ties by owner name. */
+        /** Vanilla order: highest score first, ties by owner name. */
         val DISPLAY_ORDER: Comparator<PlayerScoreEntry> =
             compareByDescending<PlayerScoreEntry> { it.value() }
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.owner() }
 
-        /** Vanilla shows at most this many lines. */
         const val MAX_ROWS = 15
 
-        /** Height of one line in the sidebar. */
         const val LINE_HEIGHT = 9
 
         const val MAX_GROUPS = 256

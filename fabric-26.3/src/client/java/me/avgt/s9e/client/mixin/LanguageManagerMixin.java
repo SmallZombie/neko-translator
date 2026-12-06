@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Keeps the index of keys the current client language defines up to date. */
 @Mixin(LanguageManager.class)
 public abstract class LanguageManagerMixin {
 	@Shadow private String currentCode;

@@ -11,8 +11,7 @@ object NekoTranslator : ModInitializer {
 	private val LOGGER = LoggerFactory.getLogger(MOD_ID)
 
 	override fun onInitialize() {
-		// Registers the relay channels on both sides and installs the server side relay.
-		// The relay never inspects the payload: it only forwards bytes between players.
+		// registers relay payloads; the relay only forwards bytes
 		ServerRelay.register()
 
 		LOGGER.info("Neko Translator relay ready")

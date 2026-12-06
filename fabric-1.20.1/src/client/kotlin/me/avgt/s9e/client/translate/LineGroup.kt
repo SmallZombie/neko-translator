@@ -10,14 +10,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
-/**
- * Translation state of one thing whose lines are always translated, shown and switched back
- * together: an item's tooltip or the text of a sign.
- *
- * <p>The lines share one coloured `[T]` marker that describes the unit (grey = original,
- * yellow = working, green = translation shown, red = failed). Each line is translated on its own
- * request so it keeps its own formatting and shares the translation cache with chat.
- */
+/** State of a multi-line unit (tooltip, sign): one [T], per-line requests. */
 class LineGroup(private val payloads: List<String>, private val requestable: BooleanArray) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
 
@@ -29,25 +22,23 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
     var showingOriginal: Boolean = false
         private set
 
-    /** The translation of one line, or null when the original has to be shown. */
+    /** null: show the original. */
     fun translation(index: Int): String? {
         if (state != State.DONE || showingOriginal) return null
         if (!requestable[index]) return null
         return translations[index]?.takeIf { it.isNotBlank() }
     }
 
-    /** Translates, shows the original, or retries after a failure. */
     fun toggle(coordinator: TranslationCoordinator) {
         when (state) {
             State.IDLE -> start(coordinator)
-            // While a translation is running a click does nothing on purpose, like the chat marker.
+            // click during translation does nothing
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
             State.FAILED -> retry(coordinator)
         }
     }
 
-    /** Starts the translation of every requestable line. */
     fun start(coordinator: TranslationCoordinator) {
         val indexes = requestable.indices.filter { requestable[it] }
         translations.fill(null)
@@ -82,7 +73,6 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
         }
     }
 
-    /** The `[T]` marker of this unit. */
     fun marker(): Component = Component.literal(MARKER).withStyle(markerStyle())
 
     fun markerStyle(): Style = Style.EMPTY.withColor(color())
@@ -102,15 +92,14 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
     }
 
     companion object {
-        /** The marker that is appended behind a translated unit. */
         const val MARKER = "[T]"
 
-        /** Style of the marker while nothing is known about the unit yet (grey = original). */
+        /** Grey: original. */
         val IDLE_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.GRAY)
 
         fun idleMarker(): Component = Component.literal(MARKER).withStyle(IDLE_STYLE)
 
-        /** Identity of one unit: its lines, the target language and the loaded language index. */
+        /** Identity: generation + language + lines. */
         fun key(language: String, payloads: List<String>): String = buildString {
             append(LanguageKeys.generation)
             append('\u0000')

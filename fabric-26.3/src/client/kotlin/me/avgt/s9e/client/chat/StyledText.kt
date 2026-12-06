@@ -3,27 +3,18 @@ package me.avgt.s9e.client.chat
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
-/** A run of text that shares one [Style]. */
+/** Text with one style. */
 data class StyledSegment(val text: String, val style: Style)
 
-/**
- * Helpers that keep the formatting of a chat message while it is translated.
- *
- * <p>Colour, bold, italic and strikethrough live in the component tree, not in the plain
- * string the model sees. To keep them, the message is split into styled segments, the
- * segments are sent to the model with small index markers, and the answer is reassembled
- * with the original styles. If the model does not keep the markers intact (or the answer
- * shape is unexpected) the caller falls back to an unstyled literal.
- */
+/** Splits text into styled segments, translates marked payloads, rebuilds styles. */
 object StyledText {
     private const val OPEN = '\u27E6'
     private const val CLOSE = '\u27E7'
     private val MARKER = Regex("\\u27E6(\\d+)\\u27E7")
 
-    /** Vanilla player chat lines start with `<Name>`; that part must never be translated. */
+    /** Vanilla `<Name> ` prefix; never translated. */
     private val PLAYER_PREFIX = Regex("^<[^<>\\s]{1,40}> ?")
 
-    /** The message split into a fixed prefix (`<Name> `) and the translatable body. */
     data class Parts(val prefix: List<StyledSegment>, val body: List<StyledSegment>, val raw: String)
 
     fun split(component: Component): Parts {
@@ -46,7 +37,7 @@ object StyledText {
         for (segment in segments) append(segment.text)
     }
 
-    /** The payload for the model: plain text when there is only one style, marked segments otherwise. */
+    /** Plain when single style, marked segments otherwise. */
     fun payload(segments: List<StyledSegment>): String {
         if (segments.size <= 1) return join(segments)
 
@@ -58,13 +49,7 @@ object StyledText {
         }
     }
 
-    /**
-     * True when a translation can change the payload.
-     * The following text will be filtered:
-     * - When the text contains only a single character
-     * - When the text contains only digits
-     * - When the text contains only the same character repeated
-     */
+    /** False for text a translation cannot change. */
     fun isTranslatable(payload: String): Boolean {
         val text = stripMarkers(payload).trim()
         if (text.length <= 1) return false
@@ -80,13 +65,9 @@ object StyledText {
         return result
     }
 
-    /** Removes leftover markers, used when the model did not keep them intact. */
     fun stripMarkers(text: String): String = MARKER.replace(text, "")
 
-    /**
-     * Rebuilds the translated body with the original styles, or returns {@code null} when the
-     * marked text cannot be mapped back (caller then shows the plain translation).
-     */
+    /** Rebuilds styles; null when the markers do not map back. */
     fun rebuild(text: String, segments: List<StyledSegment>): Component? {
         if (segments.isEmpty()) return Component.literal(text)
         if (segments.size == 1) return Component.literal(text).withStyle(segments[0].style)

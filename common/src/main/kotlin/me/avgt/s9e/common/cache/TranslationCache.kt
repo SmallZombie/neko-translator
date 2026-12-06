@@ -8,12 +8,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import me.avgt.s9e.common.log.NekoLog
 
-/**
- * Persistent translation cache shared by locally produced and peer provided translations.
- *
- * <p>Keys are short hashes of `language + NUL + source text`, so a given sentence is only
- * ever translated once per target language, no matter how often it shows up in chat.
- */
+/** Persistent cache; key = hash(language + NUL + text). */
 class TranslationCache(private val path: Path) {
     private val entries = object : LinkedHashMap<String, String>(512, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {
@@ -31,6 +26,12 @@ class TranslationCache(private val path: Path) {
         synchronized(entries) {
             entries[key] = translation
             dirty = true
+        }
+    }
+
+    fun remove(key: String) {
+        synchronized(entries) {
+            if (entries.remove(key) != null) dirty = true
         }
     }
 
@@ -84,7 +85,6 @@ class TranslationCache(private val path: Path) {
     companion object {
         private const val MAX_ENTRIES = 4000
 
-        /** Stable, short cache key. */
         fun key(text: String, language: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
             val bytes = digest.digest((language.lowercase() + "\u0000" + text).toByteArray(Charsets.UTF_8))

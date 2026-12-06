@@ -4,14 +4,7 @@ import me.avgt.s9e.common.log.NekoLog
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 
-/**
- * Opens screens on the next client tick.
- *
- * <p>Screens must not be opened directly from a chat command: vanilla closes the chat screen
- * right after the command was dispatched (`ChatScreen#keyPressed` calls `handleChatInput` and
- * then `setScreen(null)`), which would immediately discard the new screen. Deferring the open
- * to the next tick avoids that.
- */
+/** Opens screens on the next client tick; a screen opened from a command is dropped. */
 object NekoScreens {
     private var pending: (() -> Screen)? = null
 

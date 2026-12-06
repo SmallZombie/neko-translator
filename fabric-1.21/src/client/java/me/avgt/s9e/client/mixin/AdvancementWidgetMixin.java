@@ -15,11 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/**
- * Draws the translated title and description of a hovered advancement and remembers which
- * advancement the mouse is on, so the key can switch it. The title is a single line in this
- * version, so it is replaced at its own draw call; the description lines share one draw call.
- */
+/** Translated advancement tooltip; title and description have separate draw calls. */
 @Mixin(AdvancementWidget.class)
 public abstract class AdvancementWidgetMixin {
 	@Shadow @Final private DisplayInfo display;

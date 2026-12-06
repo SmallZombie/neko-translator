@@ -13,6 +13,9 @@
 		"ChatComponentAccess",
 		"ChatComponentMixin",
 		"ChatScreenMixin",
+		"CheckboxAccess",
+		"CycleButtonAccess",
+		"DialogScreenMixin",
 		"EntityRendererMixin",
 		"HoverTooltipMixin",
 		"HudMixin",
@@ -23,6 +26,7 @@
 		"ScoreboardMixin",
 		"ScreenAccess",
 		"ScreenKeyMixin",
+		"ScreenRenderMixin",
 		"TextDisplayRendererMixin"
 	],
 	"injectors": {

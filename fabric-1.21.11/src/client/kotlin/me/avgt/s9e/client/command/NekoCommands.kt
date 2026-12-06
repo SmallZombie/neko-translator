@@ -30,10 +30,10 @@ object NekoCommands {
                 .then(
                     ClientCommandManager.literal("config").executes { _ ->
                         NekoLog.info("/t config requested")
-                        // Vanilla closes the chat screen right after a submitted command, which
-                        // would throw away a screen opened during command execution, so open it
-                        // again on the next tick (the immediate call covers non-chat contexts).
-                        Minecraft.getInstance().setScreen(ConfigScreen())
+                        // The chat screen closes right after a submitted command, and other
+                        // callers may replace the screen afterwards as well; a screen opened
+                        // now would be thrown away (and the chat would save its input as a
+                        // draft). Open the config on the next tick instead.
                         NekoScreens.open { ConfigScreen() }
                         1
                     }

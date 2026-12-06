@@ -13,10 +13,12 @@ import net.minecraft.advancements.DisplayInfo
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractTextAreaWidget
+import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
+import net.minecraft.client.gui.screens.dialog.DialogScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.client.input.KeyEvent
@@ -326,4 +328,32 @@ object NekoTranslatorClient : ClientModInitializer {
 
     @JvmStatic
     fun bookColor(screen: BookViewScreen): Int = Neko.books.markerColor(screen)
+
+    // --- dialog screen -----------------------------------------------------------------
+
+    /** Whether the dialog translate button is shown at all (follows the global `[T]` switch). */
+    @JvmStatic
+    fun dialogVisible(): Boolean = Neko.ready && Neko.dialogs.visible()
+
+    /** Creates the `T` button of one dialog; the mixin adds it to the title row. */
+    @JvmStatic
+    fun dialogButton(screen: DialogScreen<*>): Button = Neko.dialogs.button(screen)
+
+    /** Called once after a dialog built its widgets. */
+    @JvmStatic
+    fun onDialogInit(screen: DialogScreen<*>, button: Button) {
+        if (Neko.ready) Neko.dialogs.onInit(screen, button)
+    }
+
+    /** Called before a dialog draws; puts a finished translation on the widgets. */
+    @JvmStatic
+    fun onDialogFrame(screen: DialogScreen<*>) {
+        if (Neko.ready) Neko.dialogs.onFrame(screen)
+    }
+
+    /** Called when the `T` button of a dialog is pressed. */
+    @JvmStatic
+    fun onDialogButton(screen: DialogScreen<*>) {
+        if (Neko.ready) Neko.dialogs.click(screen)
+    }
 }

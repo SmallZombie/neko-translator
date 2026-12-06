@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import me.avgt.s9e.client.advancement.AdvancementTranslator
 import me.avgt.s9e.client.book.BookTranslator
 import me.avgt.s9e.client.chat.ChatTranslator
+import me.avgt.s9e.client.dialog.DialogTranslator
 import me.avgt.s9e.client.display.DisplayTranslator
 import me.avgt.s9e.client.entity.EntityNameTranslator
 import me.avgt.s9e.client.hover.HoverTextTranslator
@@ -44,6 +45,7 @@ object Neko {
             && this::scoreboards.isInitialized
             && this::hovers.isInitialized
             && this::advancements.isInitialized
+            && this::dialogs.isInitialized
 
     lateinit var config: NekoConfig
         private set
@@ -74,6 +76,8 @@ object Neko {
     lateinit var hovers: HoverTextTranslator
         private set
     lateinit var advancements: AdvancementTranslator
+        private set
+    lateinit var dialogs: DialogTranslator
         private set
 
     /** Latest model list fetched from the configured endpoint. */
@@ -140,6 +144,7 @@ object Neko {
         scoreboards = ScoreboardTranslator(config, coordinator) { language() }
         hovers = HoverTextTranslator(config, coordinator) { language() }
         advancements = AdvancementTranslator(config, coordinator) { language() }
+        dialogs = DialogTranslator(config, coordinator) { language() }
     }
 
     /** Effective target language of the local client. */

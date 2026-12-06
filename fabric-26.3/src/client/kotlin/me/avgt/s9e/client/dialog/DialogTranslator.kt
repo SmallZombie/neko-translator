@@ -5,9 +5,11 @@ import java.util.function.Function
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
+import me.avgt.s9e.client.mixin.AbstractWidgetAccess
 import me.avgt.s9e.client.mixin.CheckboxAccess
 import me.avgt.s9e.client.mixin.CycleButtonAccess
 import me.avgt.s9e.client.mixin.ScreenAccess
+import me.avgt.s9e.client.mixin.TooltipAccess
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
@@ -19,6 +21,7 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Checkbox
 import net.minecraft.client.gui.components.CycleButton
 import net.minecraft.client.gui.components.ImageButton
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.components.events.ContainerEventHandler
 import net.minecraft.client.gui.screens.dialog.DialogScreen
 import net.minecraft.network.chat.CommonComponents
@@ -28,12 +31,12 @@ import net.minecraft.network.chat.contents.TranslatableContents
 /**
  * Translation of the dialog screens that 1.21.6 introduced.
  *
- * <p>One open dialog is one unit: its title, every body text, every option button, the labels of
- * the input controls and the value of a single-option button share one `T` button and one state.
- * The button sits next to the warning button and behaves like the one on the book screen
- * (grey = original, yellow = working, green = translation shown, red = failed); a click
- * translates, switches back or retries. While [NekoConfig.autoTranslate] is on the request
- * starts as soon as the dialog opens.
+ * <p>One open dialog is one unit: its title, every body text, every option button, the tooltip
+ * of an option button, the labels of the input controls and the value of a single-option button
+ * share one `T` button and one state. The button sits next to the warning button and behaves like
+ * the one on the book screen (grey = original, yellow = working, green = translation shown, red =
+ * failed); a click translates, switches back or retries. While [NekoConfig.autoTranslate] is on
+ * the request starts as soon as the dialog opens.
  *
  * <p>Vanilla builds the widgets from the original components, so the translation is put on the
  * widgets themselves once it is there. A translated title has a different width and a translated
@@ -68,13 +71,14 @@ class DialogTranslator(
 
     /**
      * One widget with the parts it shows. [compose] builds the message from the shown parts and
-     * [install] puts it on the widget; [applied] is the message that was installed last, which
-     * tells a widget that rebuilt its own text (cycle button, slider) from the installed one.
+     * [install] puts it on the widget; [current] is the text the widget shows for this entry,
+     * which tells a widget that rebuilt its own text (cycle button, slider) from the installed one.
      */
     private class Entry(
         val widget: AbstractWidget,
         val parts: List<Part>,
         val compose: (List<Component>) -> Component,
+        val current: () -> Component? = { widget.message },
         val install: (Component) -> Unit,
     ) {
         var applied: Component? = null
@@ -84,6 +88,9 @@ class DialogTranslator(
             install(message)
             applied = message
         }
+
+        /** True when the widget shows something else than what this entry installed last. */
+        fun changed(): Boolean = current() !== applied
     }
 
     /** Translation state of one open dialog: the texts, the shared [LineGroup] and the `T` button. */
@@ -145,7 +152,7 @@ class DialogTranslator(
         } else {
             // A cycle button and a slider rebuild their own text while the player uses them.
             for (entry in session.entries) {
-                if (entry.widget.message !== entry.applied) {
+                if (entry.changed()) {
                     entry.apply(group)
                     changed = true
                 }
@@ -183,6 +190,12 @@ class DialogTranslator(
                 else -> null
             }
             if (entry != null) entries.add(entry)
+
+            // A dialog button can carry a tooltip; it belongs to the same unit as its label.
+            if (widget is Button) {
+                val tooltip = tooltipEntry(widget, skipLocalized)
+                if (tooltip != null) entries.add(tooltip)
+            }
         }
 
         var index = 0
@@ -214,6 +227,25 @@ class DialogTranslator(
         return Entry(widget, listOf(part(message, skipLocalized)), { it[0] }) { message ->
             widget.message = message
         }
+    }
+
+    /** The tooltip of an option button; it is shown while the mouse rests on the button. */
+    private fun tooltipEntry(button: Button, skipLocalized: Boolean): Entry? {
+        val message = tooltipMessage(button) ?: return null
+        if (message.string.isBlank()) return null
+
+        return Entry(
+            widget = button,
+            parts = listOf(part(message, skipLocalized)),
+            compose = { it[0] },
+            install = { shown -> button.setTooltip(Tooltip.create(shown)) },
+            current = { tooltipMessage(button) },
+        )
+    }
+
+    private fun tooltipMessage(widget: AbstractWidget): Component? {
+        val tooltip = (widget as AbstractWidgetAccess).nekoTooltipHolder().get() ?: return null
+        return (tooltip as TooltipAccess).nekoMessage()
     }
 
     /** A checkbox shows its label twice: in the message and in the text widget it draws. */

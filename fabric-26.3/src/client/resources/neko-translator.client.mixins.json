@@ -5,6 +5,7 @@
 	"client": [
 		"AbstractContainerScreenAccess",
 		"AbstractSignRendererMixin",
+		"AbstractWidgetAccess",
 		"AdvancementToastMixin",
 		"AdvancementWidgetMixin",
 		"AdvancementsScreenMixin",
@@ -29,7 +30,8 @@
 		"ScreenAccess",
 		"ScreenKeyMixin",
 		"ScreenRenderMixin",
-		"TextDisplayRendererMixin"
+		"TextDisplayRendererMixin",
+		"TooltipAccess"
 	],
 	"injectors": {
 		"defaultRequire": 1

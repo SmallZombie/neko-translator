@@ -28,6 +28,7 @@ A real-time Minecraft translation mod powered by Large Language Models (LLMs).
 - **Entity Name Tags**: Translate the name tag of the entity you are looking at.
 - **Scoreboard**: Translate the scoreboard title and content text.
 - **Achievements**: Translate achievement notification text and the content in the achievements GUI.
+- **Dialog**: Translate the text and controls in the dialog.
 
 ### Delegated Translation
 

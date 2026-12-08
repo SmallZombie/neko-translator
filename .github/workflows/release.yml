@@ -199,3 +199,13 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --ref main \
             -f release_tag="$RELEASE_TAG"
+
+      - name: Trigger CurseForge Publishing
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh workflow run publish-curseforge.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f release_tag="$RELEASE_TAG"

@@ -5,6 +5,7 @@
 [![Fabric](https://img.shields.io/badge/Loader-Fabric-dbd0b4?style=flat&logo=fabric&logoColor=white)](https://fabricmc.net/)
 [![Release](https://img.shields.io/github/v/release/SmallZombie/neko-translator?style=flat&logo=github&label=Release)](https://github.com/SmallZombie/neko-translator/releases)
 [![Modrinth](https://img.shields.io/badge/Modrinth-Download-1bd96a?style=flat&logo=modrinth&logoColor=white)](https://modrinth.com/mod/neko-translator)
+[![CurseForge](https://img.shields.io/badge/CurseForge-Download-f16436?style=flat&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/neko-translator)
 
 一个基于大语言模型（LLM）的 Minecraft 实时翻译模组。
 

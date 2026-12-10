@@ -1,0 +1,163 @@
+package me.avgt.s9e.client.advancement
+
+import me.avgt.s9e.client.chat.StyledSegment
+import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.lang.LanguageKeys
+import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.common.config.NekoConfig
+import me.avgt.s9e.common.translate.TranslationCoordinator
+import net.minecraft.advancements.DisplayInfo
+import net.minecraft.client.Minecraft
+import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.network.chat.Component
+
+/** Advancement screen + toast; tooltip title and description share one state. */
+class AdvancementTranslator(
+    private val config: NekoConfig,
+    private val coordinator: TranslationCoordinator,
+    private val language: () -> String,
+) {
+    private class Unit(val entry: LineGroup, val title: List<StyledSegment>, val description: List<StyledSegment>)
+
+    private val entries = object : LinkedHashMap<String, LineGroup>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
+            size > MAX_ENTRIES
+    }
+
+    private var hovered: Unit? = null
+
+    private var hoveredAt: Long = 0
+
+    fun beginFrame() {
+        hovered = null
+    }
+
+    fun title(component: Component): Component {
+        val unit = unitOf(component) ?: return component
+        if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
+        return decorated(component, unit, 0)
+    }
+
+    fun hover(display: DisplayInfo) {
+        if (!config.enabled || !config.translateAdvancements) return
+
+        val unit = unitOf(display) ?: return
+        val now = System.currentTimeMillis()
+        val entry = unit.entry
+
+        if (config.autoTranslate) {
+            // failed tooltip retried when it was gone for a second
+            if (entry.state == LineGroup.State.FAILED && now - hoveredAt > RETRY_GAP) entry.toggle(coordinator)
+            if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+        }
+
+        hovered = unit
+        hoveredAt = now
+    }
+
+    fun toggleHovered(): Boolean {
+        if (!config.enabled || !config.translateAdvancements) return false
+        val entry = hovered?.entry ?: return false
+        entry.toggle(coordinator)
+        return true
+    }
+
+    fun drawLines(
+        display: DisplayInfo,
+        title: Boolean,
+        graphics: GuiGraphicsExtractor,
+        x: Int,
+        y: Int,
+        color: Int,
+        width: Int,
+    ): Boolean {
+        if (!config.enabled || !config.translateAdvancements) return false
+
+        val unit = unitOf(display) ?: return false
+        val font = Minecraft.getInstance().font
+
+        if (title) {
+            val lines = font.split(decorated(display.title(), unit, 0), TITLE_MAX_WIDTH)
+            for ((index, line) in lines.withIndex()) {
+                graphics.text(font, line, x, y + index * LINE_HEIGHT, color)
+            }
+            return true
+        }
+
+        val translated = unit.entry.translation(1) ?: return false
+        val body = StyledText.rebuild(translated, unit.description)
+            ?: Component.literal(StyledText.stripMarkers(translated))
+        val lines = font.split(body, width - DESCRIPTION_PADDING)
+        for ((index, line) in lines.withIndex()) {
+            graphics.text(font, line, x, y + index * LINE_HEIGHT, color)
+        }
+        return true
+    }
+
+    private fun unitOf(display: DisplayInfo): Unit? {
+        if (!config.enabled || !config.translateAdvancements) return null
+
+        val title = display.title()
+        val description = display.description()
+        val titleSegments = StyledText.flatten(title)
+        val descriptionSegments = StyledText.flatten(description)
+        val titlePayload = StyledText.payload(titleSegments)
+        val descriptionPayload = StyledText.payload(descriptionSegments)
+        val language = language()
+        val skipLocalized = language == LanguageKeys.clientLanguage()
+
+        val requestable = booleanArrayOf(
+            (!skipLocalized || LanguageKeys.hasForeignText(title)) && StyledText.isTranslatable(titlePayload),
+            (!skipLocalized || LanguageKeys.hasForeignText(description)) && StyledText.isTranslatable(descriptionPayload),
+        )
+        if (!requestable.any { it }) return null
+
+        val payloads = listOf(titlePayload, descriptionPayload)
+        val entry = entries.getOrPut(LineGroup.key(language, payloads)) {
+            LineGroup(payloads, requestable)
+        }
+        return Unit(entry, titleSegments, descriptionSegments)
+    }
+
+    private fun unitOf(component: Component): Unit? {
+        if (!config.enabled || !config.translateAdvancements) return null
+
+        val segments = StyledText.flatten(component)
+        val payload = StyledText.payload(segments)
+        if (!StyledText.isTranslatable(payload)) return null
+
+        val language = language()
+        val skipLocalized = language == LanguageKeys.clientLanguage()
+        if (skipLocalized && !LanguageKeys.hasForeignText(component)) return null
+
+        val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
+            LineGroup(listOf(payload), booleanArrayOf(true))
+        }
+        return Unit(entry, segments, emptyList())
+    }
+
+    private fun decorated(component: Component, unit: Unit, index: Int): Component {
+        val translated = unit.entry.translation(index)
+        val body = if (translated == null) {
+            component
+        } else {
+            // markers lost: plain text
+            StyledText.rebuild(translated, if (index == 0) unit.title else unit.description)
+                ?: Component.literal(StyledText.stripMarkers(translated))
+        }
+
+        return body.copy().append(Component.literal(" ")).append(unit.entry.marker())
+    }
+
+    private companion object {
+        const val MAX_ENTRIES = 256
+
+        const val TITLE_MAX_WIDTH = 163
+
+        const val DESCRIPTION_PADDING = 8
+
+        const val LINE_HEIGHT = 9
+
+        const val RETRY_GAP = 1000L
+    }
+}

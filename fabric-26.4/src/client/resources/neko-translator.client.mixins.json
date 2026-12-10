@@ -1,0 +1,43 @@
+{
+	"required": true,
+	"package": "me.avgt.s9e.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"AbstractContainerScreenAccess",
+		"AbstractCycleButtonAccess",
+		"AbstractSignRendererMixin",
+		"AbstractWidgetAccess",
+		"AdvancementToastMixin",
+		"AdvancementWidgetMixin",
+		"AdvancementsScreenMixin",
+		"BookViewScreenMixin",
+		"BossHealthOverlayMixin",
+		"ChatComponentAccess",
+		"ChatComponentMixin",
+		"ChatScreenMixin",
+		"CheckboxAccess",
+		"CycleButtonAccess",
+		"DebugScreenEntriesMixin",
+		"DebugScreenEntryListMixin",
+		"DialogScreenMixin",
+		"EntityRendererMixin",
+		"HoverTooltipMixin",
+		"HudMixin",
+		"HudTextMixin",
+		"ItemStackTooltipMixin",
+		"KeyboardHandlerMixin",
+		"LanguageManagerMixin",
+		"ScoreboardMixin",
+		"ScreenAccess",
+		"ScreenKeyMixin",
+		"ScreenRenderMixin",
+		"TextDisplayRendererMixin",
+		"TooltipAccess"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

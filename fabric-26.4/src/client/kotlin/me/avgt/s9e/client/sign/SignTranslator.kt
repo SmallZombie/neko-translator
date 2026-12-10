@@ -1,0 +1,254 @@
+package me.avgt.s9e.client.sign
+
+import java.util.IdentityHashMap
+import me.avgt.s9e.client.chat.StyledSegment
+import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.lang.LanguageKeys
+import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.LineGroup.State
+import me.avgt.s9e.client.util.Feed
+import me.avgt.s9e.common.config.NekoConfig
+import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.common.translate.TranslationCoordinator
+import me.avgt.s9e.common.translate.TranslationResult
+import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
+import net.minecraft.network.chat.Component
+import net.minecraft.network.chat.Style
+import net.minecraft.util.FormattedCharSequence
+import net.minecraft.world.level.block.entity.SignBlockEntity
+import net.minecraft.world.level.block.entity.SignText
+import net.minecraft.world.phys.BlockHitResult
+
+/** Sign side translation for the aimed sign. */
+class SignTranslator(
+    private val config: NekoConfig,
+    private val coordinator: TranslationCoordinator,
+    private val language: () -> String,
+) {
+    private class Line(val component: Component, val segments: List<StyledSegment>, val needsTranslation: Boolean) {
+        val payload: String = StyledText.payload(segments)
+        val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
+    }
+
+    private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String, val language: String) {
+        val hasWork: Boolean = lines.any { it.requestable }
+    }
+
+    private class Cached(val filtered: Boolean, val generation: Int, val parsed: Parsed)
+
+    private val entries = object : LinkedHashMap<String, SignGroup>() {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SignGroup>): Boolean =
+            size > MAX_ENTRIES
+    }
+
+    private val parsed = IdentityHashMap<SignText, Cached>()
+
+    private var aimed: SignText? = null
+    private var dwell = 0
+
+    /** Sign render hook: translated lines, [T] on the last one. */
+    fun display(
+        signText: SignText,
+        filtered: Boolean,
+        original: Array<FormattedCharSequence>,
+        prepare: (Component) -> FormattedCharSequence,
+    ): Array<FormattedCharSequence> {
+        if (!config.enabled) return original
+
+        val parsed = parse(signText, filtered)
+        if (!parsed.hasWork) return original
+
+        val entry = entries[parsed.key]
+        val result = original.copyOf()
+
+        for ((index, line) in parsed.lines.withIndex()) {
+            val shown = translated(entry, line, index) ?: continue
+            result[index] = prepare(shown)
+        }
+
+        // [T] goes on the last non-empty line; at least one requestable line exists here
+        val last = parsed.lines.indexOfLast { it.requestable || it.component.string.isNotBlank() }
+        result[last] = FormattedCharSequence.composite(
+            result[last],
+            FormattedCharSequence.forward(" " + LineGroup.MARKER, entry?.markerStyle() ?: LineGroup.IDLE_STYLE),
+        )
+        return result
+    }
+
+    fun tick() {
+        val minecraft = Minecraft.getInstance()
+        val player = minecraft.player
+        if (!config.enabled || player == null || minecraft.gui.screen() != null) {
+            clearAim()
+            return
+        }
+
+        val sign = aimedSign(minecraft) ?: run {
+            clearAim()
+            return
+        }
+        val text = sign.getText(sign.getSlotPlayerIsFacing(player))
+
+        if (text !== aimed) {
+            aimed = text
+            dwell = 0
+        }
+        dwell++
+
+        if (!config.autoTranslate || dwell < DWELL) return
+
+        val parsed = parse(text, minecraft.isTextFilteringEnabled())
+        if (!parsed.hasWork) return
+
+        val entry = entryOf(parsed)
+        if (entry.state == State.IDLE) entry.start(coordinator)
+    }
+
+    fun toggleAimed(): Boolean {
+        if (!config.enabled) return false
+
+        val minecraft = Minecraft.getInstance()
+        val player = minecraft.player ?: return false
+        if (minecraft.gui.screen() != null) return false
+
+        val sign = aimedSign(minecraft) ?: return false
+        val parsed = parse(sign.getText(sign.getSlotPlayerIsFacing(player)), minecraft.isTextFilteringEnabled())
+        if (!parsed.hasWork) return false
+
+        entryOf(parsed).toggle(coordinator)
+        return true
+    }
+
+    fun copyAimed(): Boolean {
+        if (!config.enabled) return false
+
+        val minecraft = Minecraft.getInstance()
+        val player = minecraft.player ?: return false
+        if (minecraft.gui.screen() != null) return false
+
+        val sign = aimedSign(minecraft) ?: return false
+        val content = sign.getText(sign.getSlotPlayerIsFacing(player))
+            .getMessages(minecraft.isTextFilteringEnabled())
+            .map { it.string }
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+
+        if (content.isEmpty()) return false
+
+        minecraft.keyboardHandler.setClipboard(content)
+        Feed.info(NekoText.of("neko-translator.sign.copied"))
+        return true
+    }
+
+    private fun clearAim() {
+        aimed = null
+        dwell = 0
+    }
+
+    private fun aimedSign(minecraft: Minecraft): SignBlockEntity? {
+        val pos = (minecraft.hitResult as? BlockHitResult)?.blockPos ?: return null
+        return minecraft.level?.getBlockEntity(pos) as? SignBlockEntity
+    }
+
+    private fun entryOf(parsed: Parsed): SignGroup = entries.getOrPut(parsed.key) {
+        SignGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.language)
+    }
+
+    private fun parse(signText: SignText, filtered: Boolean): Parsed {
+        val language = language()
+        val generation = LanguageKeys.generation
+
+        parsed[signText]?.let {
+            if (it.filtered == filtered && it.parsed.language == language && it.generation == generation) {
+                return it.parsed
+            }
+        }
+
+        val skipLocalized = language == LanguageKeys.clientLanguage()
+        val lines = signText.getMessages(filtered).map { component ->
+            Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component))
+        }
+        val payloads = lines.map { it.payload }
+        val result = Parsed(lines, payloads, LineGroup.key(language, payloads), language)
+
+        if (parsed.size >= MAX_PARSED) parsed.clear()
+        parsed[signText] = Cached(filtered, generation, result)
+        return result
+    }
+
+    /** null: show the original. */
+    private fun translated(entry: SignGroup?, line: Line, index: Int): Component? {
+        val text = entry?.translation(index) ?: return null
+
+        // markers lost: plain text
+        return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
+    }
+
+    /** Sign side: one request for all lines, split back by newline. */
+    private class SignGroup(
+        private val payloads: List<String>,
+        private val requestable: BooleanArray,
+        private val language: String,
+    ) {
+        private val translations = arrayOfNulls<String>(payloads.size)
+        private val request = payloads.joinToString("\n")
+
+        var state = State.IDLE
+            private set
+
+        private var showingOriginal = false
+
+        fun translation(index: Int): String? {
+            if (state != State.DONE || showingOriginal || !requestable[index]) return null
+            return translations[index]?.takeIf(String::isNotBlank)
+        }
+
+        fun markerStyle(): Style = Style.EMPTY.withColor(when (state) {
+            State.TRANSLATING -> ChatFormatting.YELLOW
+            State.DONE -> if (showingOriginal) ChatFormatting.GRAY else ChatFormatting.GREEN
+            State.FAILED -> ChatFormatting.RED
+            State.IDLE -> ChatFormatting.GRAY
+        })
+
+        fun toggle(coordinator: TranslationCoordinator) {
+            when (state) {
+                State.IDLE -> start(coordinator)
+                State.TRANSLATING -> Unit
+                State.DONE -> showingOriginal = !showingOriginal
+                State.FAILED -> {
+                    coordinator.forgetFailure(request, language)
+                    start(coordinator)
+                }
+            }
+        }
+
+        fun start(coordinator: TranslationCoordinator) {
+            translations.fill(null)
+            showingOriginal = false
+            state = State.TRANSLATING
+            coordinator.requestForChat(request).whenComplete { result, _ ->
+                Minecraft.getInstance().execute {
+                    if (result is TranslationResult.Ok) {
+                        val lines = result.text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+                        if (lines.size == payloads.size) {
+                            lines.forEachIndexed { index, line -> translations[index] = line }
+                            state = State.DONE
+                            return@execute
+                        }
+                        coordinator.forgetTranslation(request, language)
+                    }
+                    state = State.FAILED
+                    Feed.error((result as? TranslationResult.Err)?.message
+                        ?: NekoText.of("neko-translator.error.translate_failed"))
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val DWELL = 4
+        const val MAX_ENTRIES = 256
+        const val MAX_PARSED = 512
+    }
+}

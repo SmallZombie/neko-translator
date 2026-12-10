@@ -17,6 +17,7 @@ pluginManagement {
 rootProject.name = "neko-translator"
 
 include("common")
+include("fabric-26.4")
 include("fabric-26.3")
 include("fabric-26.2")
 include("fabric-26.1.2")

@@ -112,8 +112,6 @@ class ModelSelectScreen(private val parent: Screen? = null) : Screen(Component.t
         }
     }
 
-    override fun isPauseScreen(): Boolean = false
-
     override fun onClose() {
         closeToConfig()
     }

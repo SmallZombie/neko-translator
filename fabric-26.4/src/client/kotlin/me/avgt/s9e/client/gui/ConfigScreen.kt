@@ -209,8 +209,6 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
         status?.let { graphics.text(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
     }
 
-    override fun isPauseScreen(): Boolean = false
-
     override fun onClose() {
         applyEditors()
         Neko.saveConfig(immediate = true)

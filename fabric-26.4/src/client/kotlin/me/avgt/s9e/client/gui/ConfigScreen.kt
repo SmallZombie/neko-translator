@@ -17,7 +17,7 @@ import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
 /** `/t config` page; compact 320x280 layout anchored at [panelLeft]/[panelTop]. */
-class ConfigScreen : Screen(Component.translatable("neko-translator.config.title")) {
+class ConfigScreen(private val parent: Screen? = null) : Screen(Component.translatable("neko-translator.config.title")) {
     private lateinit var baseUrlBox: EditBox
     private lateinit var apiKeyBox: EditBox
     private lateinit var modelButton: Button
@@ -214,7 +214,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
     override fun onClose() {
         applyEditors()
         Neko.saveConfig(immediate = true)
-        minecraft.gui.setScreen(null)
+        minecraft.gui.setScreen(parent)
     }
 
     private fun applyEditors() {
@@ -225,7 +225,7 @@ class ConfigScreen : Screen(Component.translatable("neko-translator.config.title
     private fun openModelScreen() {
         applyEditors()
         Neko.saveConfig(immediate = true)
-        minecraft.gui.setScreen(ModelSelectScreen())
+        minecraft.gui.setScreen(ModelSelectScreen(parent))
     }
 
     private fun refreshModels() {

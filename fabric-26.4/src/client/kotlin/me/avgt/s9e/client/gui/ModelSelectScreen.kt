@@ -7,7 +7,7 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
-class ModelSelectScreen : Screen(Component.translatable("neko-translator.models.title")) {
+class ModelSelectScreen(private val parent: Screen? = null) : Screen(Component.translatable("neko-translator.models.title")) {
     private var page = 0
     private var panelLeft = 0
     private var panelTop = 0
@@ -119,7 +119,7 @@ class ModelSelectScreen : Screen(Component.translatable("neko-translator.models.
     }
 
     private fun closeToConfig() {
-        minecraft.gui.setScreen(ConfigScreen())
+        minecraft.gui.setScreen(ConfigScreen(parent))
     }
 
     companion object {

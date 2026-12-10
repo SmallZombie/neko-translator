@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - minecraft: '26.4'
           - minecraft: '26.3'
           - minecraft: '26.2'
           - minecraft: '26.1.2'

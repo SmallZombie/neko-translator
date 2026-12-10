@@ -24,6 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - minecraft: '26.4'
           - minecraft: '26.3'
           - minecraft: '26.2'
           - minecraft: '26.1.2'
@@ -99,7 +100,7 @@ jobs:
         uses: Kira-NT/mc-publish@v3
         with:
           curseforge-id: ${{ vars.CURSEFORGE_PROJECT_ID }}
-          curseforge-token: ${{ secrets.CURSEFORGE_API_KEY }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
 
           curseforge-files: release-assets/neko-translator-fabric-*+mc${{ matrix.minecraft }}.jar
 

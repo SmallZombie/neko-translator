@@ -44,6 +44,7 @@ jobs:
           ./gradlew \
             -Dorg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64 \
             --no-daemon \
+            :fabric-26.4:build \
             :fabric-26.3:build \
             :fabric-26.2:build \
             :fabric-26.1.2:build \
@@ -100,6 +101,7 @@ jobs:
             cp "${jars[0]}" release-assets/
           }
 
+          stage_jar fabric-26.4 26.4
           stage_jar fabric-26.3 26.3
           stage_jar fabric-26.2 26.2
           stage_jar fabric-26.1.2 26.1.2

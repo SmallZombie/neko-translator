@@ -16,8 +16,13 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
-/** `/t config` page; compact 320x280 layout anchored at [panelLeft]/[panelTop]. */
-class ConfigScreen(private val parent: Screen? = null) : Screen(Component.translatable("neko-translator.config.title")) {
+/** `/t config` page; compact 320x280 panel with one tab button per page beside it. */
+class ConfigScreen(
+    private val parent: Screen? = null,
+    private var tab: Tab = Tab.FEATURES,
+) : Screen(Component.translatable("neko-translator.config.title")) {
+    enum class Tab { FEATURES, MODEL }
+
     private lateinit var baseUrlBox: EditBox
     private lateinit var apiKeyBox: EditBox
     private lateinit var modelButton: Button
@@ -36,28 +41,57 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
 
         val left = panelLeft + 12
         val contentWidth = panelWidth - 24
-        val config = Neko.config
+
+        tabButtons()
+
+        if (tab == Tab.MODEL) modelTab(left, contentWidth) else featuresTab(left, contentWidth)
 
         addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.enabled"), font)
-                .pos(left, panelTop + 20)
-                .maxWidth(contentWidth)
-                .selected(config.enabled)
-                .onValueChange { _, value ->
-                    config.enabled = value
-                    Neko.saveConfig()
-                    Neko.chat.rebuildAll()
-                }
+            Button.builder(Component.translatable("neko-translator.config.done"), Button.OnPress { onClose() })
+                .bounds(left, panelTop + 256, contentWidth, 18)
                 .build()
         )
+    }
 
-        baseUrlBox = EditBox(font, left, panelTop + 50, contentWidth, 18, Component.translatable("neko-translator.config.api_base"))
+    /** Tab column left of the panel; the current one stays disabled. */
+    private fun tabButtons() {
+        val x = maxOf(2, panelLeft - TAB_GAP - TAB_WIDTH)
+        var y = panelTop + TAB_TOP
+
+        for (value in Tab.entries) {
+            val button = Button.builder(tabLabel(value), Button.OnPress { selectTab(value) })
+                .bounds(x, y, TAB_WIDTH, TAB_HEIGHT)
+                .build()
+            button.active = value != tab
+            addRenderableWidget(button)
+            y += TAB_HEIGHT + TAB_SPACING
+        }
+    }
+
+    private fun selectTab(next: Tab) {
+        if (next == tab) return
+        applyEditors()
+        tab = next
+        rebuildWidgets()
+    }
+
+    private fun tabLabel(value: Tab): Component = Component.translatable(
+        when (value) {
+            Tab.MODEL -> "neko-translator.config.tab.model"
+            Tab.FEATURES -> "neko-translator.config.tab.features"
+        }
+    )
+
+    private fun modelTab(left: Int, contentWidth: Int) {
+        val config = Neko.config
+
+        baseUrlBox = EditBox(font, left, panelTop + FIELD_API_BASE, contentWidth, 18, Component.translatable("neko-translator.config.api_base"))
         baseUrlBox.setMaxLength(1000)
         baseUrlBox.setHint(Component.literal("https://api.openai.com/v1"))
         baseUrlBox.value = config.apiBaseUrl
         addRenderableWidget(baseUrlBox)
 
-        apiKeyBox = EditBox(font, left, panelTop + 81, contentWidth, 18, Component.translatable("neko-translator.config.api_key"))
+        apiKeyBox = EditBox(font, left, panelTop + FIELD_API_KEY, contentWidth, 18, Component.translatable("neko-translator.config.api_key"))
         apiKeyBox.setMaxLength(1000)
         apiKeyBox.setHint(Component.literal("sk-..."))
         apiKeyBox.value = config.apiKey
@@ -70,107 +104,14 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
 
         modelButton = addRenderableWidget(
             Button.builder(modelLabel(), Button.OnPress { openModelScreen() })
-                .bounds(left, panelTop + 112, contentWidth - 66, 18)
+                .bounds(left, panelTop + FIELD_MODEL, contentWidth - 66, 18)
                 .build()
         )
 
         addRenderableWidget(
             Button.builder(Component.translatable("neko-translator.config.refresh_models"), Button.OnPress { refreshModels() })
-                .bounds(left + contentWidth - 62, panelTop + 112, 62, 18)
+                .bounds(left + contentWidth - 62, panelTop + FIELD_MODEL, 62, 18)
                 .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.allow_others"), font)
-                .pos(left, panelTop + 134)
-                .maxWidth(contentWidth / 2)
-                .selected(config.allowOthers)
-                .onValueChange { _, value -> config.allowOthers = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.use_others"), font)
-                .pos(left + contentWidth / 2, panelTop + 134)
-                .maxWidth(contentWidth / 2)
-                .selected(config.useOthers)
-                .onValueChange { _, value -> config.useOthers = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.auto_translate"), font)
-                .pos(left, panelTop + 152)
-                .maxWidth(contentWidth / 2)
-                .selected(config.autoTranslate)
-                .onValueChange { _, value -> config.autoTranslate = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_displays"), font)
-                .pos(left + contentWidth / 2, panelTop + 152)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateDisplays)
-                .onValueChange { _, value -> config.translateDisplays = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_titles"), font)
-                .pos(left, panelTop + 170)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateTitles)
-                .onValueChange { _, value -> config.translateTitles = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_bossbar"), font)
-                .pos(left + contentWidth / 2, panelTop + 170)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateBossbar)
-                .onValueChange { _, value -> config.translateBossbar = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_scoreboard"), font)
-                .pos(left, panelTop + 188)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateScoreboard)
-                .onValueChange { _, value -> config.translateScoreboard = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_hovers"), font)
-                .pos(left + contentWidth / 2, panelTop + 188)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateHovers)
-                .onValueChange { _, value -> config.translateHovers = value; Neko.saveConfig() }
-                .build()
-        )
-
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.translate_advancements"), font)
-                .pos(left, panelTop + 206)
-                .maxWidth(contentWidth / 2)
-                .selected(config.translateAdvancements)
-                .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
-                .build()
-        )
-
-        val languageWidth = contentWidth * 3 / 5 - 2
-        val thinkingLeft = left + contentWidth * 3 / 5 + 2
-        val thinkingWidth = contentWidth - (contentWidth * 3 / 5) - 2
-
-        languageButton = addRenderableWidget(
-            Button.builder(languageLabel(), Button.OnPress {
-                config.targetLanguage = LanguageNames.next(config.targetLanguage)
-                languageButton.message = languageLabel()
-                Neko.saveConfig()
-            }).bounds(left, panelTop + 225, languageWidth, 18).build()
         )
 
         thinkingButton = addRenderableWidget(
@@ -178,12 +119,118 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
                 config.reasoningEffort = nextThinkingLevel(config.reasoningEffort)
                 thinkingButton.message = thinkingLabel()
                 Neko.saveConfig()
-            }).bounds(thinkingLeft, panelTop + 225, thinkingWidth, 18).build()
+            }).bounds(left, panelTop + FIELD_THINKING, contentWidth, 18).build()
+        )
+    }
+
+    private fun featuresTab(left: Int, contentWidth: Int) {
+        val config = Neko.config
+        val half = contentWidth / 2
+        val right = left + half
+
+        // master switch left, target language right; the switch takes only the label width
+        val masterLabel = Component.translatable("neko-translator.config.enabled")
+        val masterWidth = minOf(half - 4, font.width(masterLabel) + 26)
+
+        addRenderableWidget(
+            Checkbox.builder(masterLabel, font)
+                .pos(left, panelTop + 20)
+                .maxWidth(masterWidth)
+                .selected(config.enabled)
+                .onValueChange { _, value ->
+                    config.enabled = value
+                    Neko.saveConfig()
+                    Neko.chat.rebuildAll()
+                }
+                .build()
+        )
+
+        languageButton = addRenderableWidget(
+            Button.builder(languageLabel(), Button.OnPress {
+                config.targetLanguage = LanguageNames.next(config.targetLanguage)
+                languageButton.message = languageLabel()
+                Neko.saveConfig()
+            }).bounds(left + masterWidth + 4, panelTop + 20, contentWidth - masterWidth - 4, 18).build()
         )
 
         addRenderableWidget(
-            Button.builder(Component.translatable("neko-translator.config.done"), Button.OnPress { onClose() })
-                .bounds(left, panelTop + 256, contentWidth, 18)
+            Checkbox.builder(Component.translatable("neko-translator.config.allow_others"), font)
+                .pos(left, panelTop + 42)
+                .maxWidth(half)
+                .selected(config.allowOthers)
+                .onValueChange { _, value -> config.allowOthers = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.use_others"), font)
+                .pos(right, panelTop + 42)
+                .maxWidth(half)
+                .selected(config.useOthers)
+                .onValueChange { _, value -> config.useOthers = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.auto_translate"), font)
+                .pos(left, panelTop + 64)
+                .maxWidth(half)
+                .selected(config.autoTranslate)
+                .onValueChange { _, value -> config.autoTranslate = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_displays"), font)
+                .pos(right, panelTop + 64)
+                .maxWidth(half)
+                .selected(config.translateDisplays)
+                .onValueChange { _, value -> config.translateDisplays = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_titles"), font)
+                .pos(left, panelTop + 84)
+                .maxWidth(half)
+                .selected(config.translateTitles)
+                .onValueChange { _, value -> config.translateTitles = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_bossbar"), font)
+                .pos(right, panelTop + 84)
+                .maxWidth(half)
+                .selected(config.translateBossbar)
+                .onValueChange { _, value -> config.translateBossbar = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_scoreboard"), font)
+                .pos(left, panelTop + 104)
+                .maxWidth(half)
+                .selected(config.translateScoreboard)
+                .onValueChange { _, value -> config.translateScoreboard = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_hovers"), font)
+                .pos(right, panelTop + 104)
+                .maxWidth(half)
+                .selected(config.translateHovers)
+                .onValueChange { _, value -> config.translateHovers = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.translate_advancements"), font)
+                .pos(left, panelTop + 124)
+                .maxWidth(half)
+                .selected(config.translateAdvancements)
+                .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
                 .build()
         )
     }
@@ -202,11 +249,13 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
         super.extractRenderState(graphics)
 
         graphics.text(font, title, left + 12, top + 6, 0xFFFFFFFF.toInt())
-        graphics.text(font, Component.translatable("neko-translator.config.api_base"), left + 12, top + 40, 0xFFAAAAAA.toInt())
-        graphics.text(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + 71, 0xFFAAAAAA.toInt())
-        graphics.text(font, Component.translatable("neko-translator.config.model"), left + 12, top + 102, 0xFFAAAAAA.toInt())
 
-        status?.let { graphics.text(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
+        if (tab == Tab.MODEL) {
+            graphics.text(font, Component.translatable("neko-translator.config.api_base"), left + 12, top + FIELD_API_BASE - LABEL_OFFSET, 0xFFAAAAAA.toInt())
+            graphics.text(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + FIELD_API_KEY - LABEL_OFFSET, 0xFFAAAAAA.toInt())
+            graphics.text(font, Component.translatable("neko-translator.config.model"), left + 12, top + FIELD_MODEL - LABEL_OFFSET, 0xFFAAAAAA.toInt())
+            status?.let { graphics.text(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
+        }
     }
 
     override fun onClose() {
@@ -285,5 +334,17 @@ class ConfigScreen(private val parent: Screen? = null) : Screen(Component.transl
 
     companion object {
         private const val PANEL_HEIGHT = 280
+        private const val TAB_WIDTH = 62
+        private const val TAB_HEIGHT = 20
+        private const val TAB_GAP = 6
+        private const val TAB_SPACING = 4
+        private const val TAB_TOP = 20
+
+        // model page rows; the labels are drawn above them, so they follow these values
+        private const val FIELD_API_BASE = 30
+        private const val FIELD_API_KEY = 63
+        private const val FIELD_MODEL = 96
+        private const val FIELD_THINKING = 117
+        private const val LABEL_OFFSET = 10
     }
 }

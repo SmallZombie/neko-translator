@@ -117,7 +117,7 @@ class ModelSelectScreen(private val parent: Screen? = null) : Screen(Component.t
     }
 
     private fun closeToConfig() {
-        minecraft.gui.setScreen(ConfigScreen(parent))
+        minecraft.gui.setScreen(ConfigScreen(parent, ConfigScreen.Tab.MODEL))
     }
 
     companion object {

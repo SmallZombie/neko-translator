@@ -1,5 +1,7 @@
 {
   "neko-translator.config.title": "Neko Translator Settings",
+  "neko-translator.config.tab.model": "Model",
+  "neko-translator.config.tab.features": "Features",
   "neko-translator.config.enabled": "Enable translation",
   "neko-translator.config.api_base": "API URL",
   "neko-translator.config.api_key": "API key",

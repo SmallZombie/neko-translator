@@ -1,6 +1,7 @@
 package me.avgt.s9e.client.gui
 
 import me.avgt.s9e.client.Neko
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.client.util.toComponent
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.lang.LanguageNames
@@ -148,8 +149,9 @@ class ConfigScreen(
         languageButton = addRenderableWidget(
             Button.builder(languageLabel(), Button.OnPress {
                 config.targetLanguage = LanguageNames.next(config.targetLanguage)
-                languageButton.message = languageLabel()
                 Neko.saveConfig()
+                // the script table and the hint below it depend on the language
+                rebuildWidgets()
             }).bounds(left + masterWidth + 4, panelTop + 20, contentWidth - masterWidth - 4, 18).build()
         )
 
@@ -233,6 +235,17 @@ class ConfigScreen(
                 .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
                 .build()
         )
+
+        // separate section: only the languages with a script table can be skipped
+        val scriptBox = addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.script_skip"), font)
+                .pos(left, panelTop + SCRIPT_ROW)
+                .maxWidth(contentWidth)
+                .selected(config.scriptSkip)
+                .onValueChange { _, value -> config.scriptSkip = value; Neko.saveConfig() }
+                .build()
+        )
+        scriptBox.active = ScriptSkip.supports(Neko.language())
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor) {
@@ -255,6 +268,14 @@ class ConfigScreen(
             graphics.text(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + FIELD_API_KEY - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             graphics.text(font, Component.translatable("neko-translator.config.model"), left + 12, top + FIELD_MODEL - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             status?.let { graphics.text(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
+        } else if (!ScriptSkip.supports(Neko.language())) {
+            graphics.text(
+                font,
+                Component.translatable("neko-translator.config.script_skip.unsupported"),
+                left + 12,
+                top + SCRIPT_ROW + 20,
+                0xFF888888.toInt(),
+            )
         }
     }
 
@@ -346,5 +367,8 @@ class ConfigScreen(
         private const val FIELD_MODEL = 96
         private const val FIELD_THINKING = 117
         private const val LABEL_OFFSET = 10
+
+        // the experimental script check is its own section below the feature switches
+        private const val SCRIPT_ROW = 146
     }
 }

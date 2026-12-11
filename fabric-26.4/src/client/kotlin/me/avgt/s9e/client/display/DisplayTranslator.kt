@@ -6,6 +6,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -70,9 +71,9 @@ class DisplayTranslator(
         entry.group = null
 
         val payload = StyledText.payload(entry.segments)
-        if (!StyledText.isTranslatable(payload)) return entry
-
         val language = language()
+        if (!StyledText.isTranslatable(payload) || ScriptSkip.shouldSkip(payload, language)) return entry
+
         if (language == LanguageKeys.clientLanguage() && !LanguageKeys.hasForeignText(source.text())) return entry
 
         val group = groups.getOrPut(LineGroup.key(language, listOf(payload))) {

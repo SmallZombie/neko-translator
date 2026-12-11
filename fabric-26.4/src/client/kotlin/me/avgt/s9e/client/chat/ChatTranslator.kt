@@ -4,6 +4,7 @@ import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import me.avgt.s9e.client.mixin.ChatComponentAccess
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.client.util.Feed
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.log.NekoLog
@@ -27,6 +28,7 @@ import net.minecraft.resources.Identifier
 class ChatTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
+    private val language: () -> String,
 ) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
 
@@ -54,7 +56,9 @@ class ChatTranslator(
         val parts = StyledText.split(contents)
         val bodyText = StyledText.join(parts.body)
 
-        if (!StyledText.isTranslatable(bodyText) || parts.raw.trim().startsWith(PREFIX)) {
+        if (!StyledText.isTranslatable(bodyText) || parts.raw.trim().startsWith(PREFIX) ||
+            ScriptSkip.shouldSkip(bodyText, language())
+        ) {
             pendingEntry = null
             pendingContent = null
             return contents

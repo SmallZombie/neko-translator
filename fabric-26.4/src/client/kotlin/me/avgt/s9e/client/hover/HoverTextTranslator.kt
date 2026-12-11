@@ -3,6 +3,7 @@ package me.avgt.s9e.client.hover
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.network.chat.Component
@@ -35,6 +36,7 @@ class HoverTextTranslator(
 
         val language = language()
         if (language == LanguageKeys.clientLanguage() && !LanguageKeys.hasForeignText(hovered)) return style
+        if (ScriptSkip.shouldSkip(payload, language)) return style
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
             LineGroup(listOf(payload), booleanArrayOf(true))

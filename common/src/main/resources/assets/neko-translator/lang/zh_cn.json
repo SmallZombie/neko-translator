@@ -16,6 +16,8 @@
   "neko-translator.config.translate_scoreboard": "翻译计分板",
   "neko-translator.config.translate_hovers": "翻译悬浮提示",
   "neko-translator.config.translate_advancements": "翻译进度",
+  "neko-translator.config.script_skip": "使用Unicode范围剔除(实验性)",
+  "neko-translator.config.script_skip.unsupported": "不支持当前目标语言",
   "neko-translator.config.done": "完成",
   "neko-translator.config.model_none": "未选择",
   "neko-translator.config.language": "目标语言：%s",

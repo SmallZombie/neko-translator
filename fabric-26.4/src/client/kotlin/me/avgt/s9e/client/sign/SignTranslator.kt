@@ -6,6 +6,7 @@ import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.LineGroup.State
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.client.util.Feed
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.text.NekoText
@@ -26,16 +27,22 @@ class SignTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    private class Line(val component: Component, val segments: List<StyledSegment>, val needsTranslation: Boolean) {
+    private class Line(
+        val component: Component,
+        val segments: List<StyledSegment>,
+        needsTranslation: Boolean,
+        language: String,
+    ) {
         val payload: String = StyledText.payload(segments)
-        val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
+        val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload) &&
+            !ScriptSkip.shouldSkip(payload, language)
     }
 
     private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String, val language: String) {
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
-    private class Cached(val filtered: Boolean, val generation: Int, val parsed: Parsed)
+    private class Cached(val filtered: Boolean, val generation: Int, val scriptSkip: Boolean, val parsed: Parsed)
 
     private val entries = object : LinkedHashMap<String, SignGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SignGroup>): Boolean =
@@ -160,20 +167,22 @@ class SignTranslator(
         val generation = LanguageKeys.generation
 
         parsed[signText]?.let {
-            if (it.filtered == filtered && it.parsed.language == language && it.generation == generation) {
+            if (it.filtered == filtered && it.parsed.language == language && it.generation == generation &&
+                it.scriptSkip == config.scriptSkip
+            ) {
                 return it.parsed
             }
         }
 
         val skipLocalized = language == LanguageKeys.clientLanguage()
         val lines = signText.getMessages(filtered).map { component ->
-            Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component))
+            Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component), language)
         }
         val payloads = lines.map { it.payload }
         val result = Parsed(lines, payloads, LineGroup.key(language, payloads), language)
 
         if (parsed.size >= MAX_PARSED) parsed.clear()
-        parsed[signText] = Cached(filtered, generation, result)
+        parsed[signText] = Cached(filtered, generation, config.scriptSkip, result)
         return result
     }
 

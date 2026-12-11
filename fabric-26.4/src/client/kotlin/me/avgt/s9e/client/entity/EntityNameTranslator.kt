@@ -4,6 +4,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -93,6 +94,7 @@ class EntityNameTranslator(
         val language = language()
         val skipLocalized = language == LanguageKeys.clientLanguage()
         if (skipLocalized && !LanguageKeys.hasForeignText(component)) return null
+        if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
             LineGroup(listOf(payload), booleanArrayOf(true))

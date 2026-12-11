@@ -56,6 +56,10 @@ class NekoConfig {
     @Volatile
     var translateAdvancements: Boolean = true
 
+    /** Skip texts that are already written in the target language; only some languages have a table. */
+    @Volatile
+    var scriptSkip: Boolean = true
+
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
 
@@ -88,6 +92,7 @@ class NekoConfig {
         root.addProperty("translateScoreboard", translateScoreboard)
         root.addProperty("translateHovers", translateHovers)
         root.addProperty("translateAdvancements", translateAdvancements)
+        root.addProperty("scriptSkip", scriptSkip)
         root.addProperty("targetLanguage", targetLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
@@ -109,6 +114,7 @@ class NekoConfig {
         translateScoreboard = root.bool("translateScoreboard", false)
         translateHovers = root.bool("translateHovers", true)
         translateAdvancements = root.bool("translateAdvancements", true)
+        scriptSkip = root.bool("scriptSkip", true)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
         // old configs spelled "none" as "off"

@@ -16,6 +16,8 @@
   "neko-translator.config.translate_scoreboard": "Translate scoreboard",
   "neko-translator.config.translate_hovers": "Translate tooltips",
   "neko-translator.config.translate_advancements": "Translate advancements",
+  "neko-translator.config.script_skip": "Use Unicode range exclusion (experimental)",
+  "neko-translator.config.script_skip.unsupported": "Target language not supported",
   "neko-translator.config.done": "Done",
   "neko-translator.config.model_none": "Not selected",
   "neko-translator.config.language": "Language: %s",

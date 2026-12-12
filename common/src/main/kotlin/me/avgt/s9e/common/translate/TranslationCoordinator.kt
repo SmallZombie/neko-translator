@@ -60,11 +60,6 @@ class TranslationCoordinator(
         failures.remove(TranslationCache.key(text, language))
     }
 
-    /** Drops a cached translation a caller could not use. */
-    fun forgetTranslation(text: String, language: String = config.language(autoLanguage())) {
-        cache.remove(TranslationCache.key(text, language))
-    }
-
     fun clearFailures() {
         failures.clear()
     }

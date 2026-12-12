@@ -222,7 +222,10 @@ class SignTranslator(
         private val blocked: Boolean,
     ) {
         private val translations = arrayOfNulls<String>(payloads.size)
-        private val request = payloads.joinToString("\n")
+
+        /** Non-blank lines only: models drop leading/trailing blank lines, which would shift the rest. */
+        private val active = payloads.indices.filter { StyledText.plain(payloads[it]).isNotBlank() }
+        private val request = active.joinToString("\n") { payloads[it] }
 
         var state = State.IDLE
             private set
@@ -231,7 +234,7 @@ class SignTranslator(
 
         fun translation(index: Int): String? {
             if (state != State.DONE || showingOriginal || !requestable[index]) return null
-            return translations[index]?.takeIf(String::isNotBlank)
+            return translations[index]
         }
 
         fun markerStyle(): Style = Style.EMPTY.withColor(when (state) {
@@ -268,16 +271,15 @@ class SignTranslator(
                 Minecraft.getInstance().execute {
                     if (result is TranslationResult.Ok) {
                         val lines = result.text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
-                        if (lines.size == payloads.size) {
-                            lines.forEachIndexed { index, line -> translations[index] = line }
-                            state = State.DONE
-                            return@execute
+                        for ((position, index) in active.withIndex()) {
+                            translations[index] = lines.getOrElse(position) { "" }
                         }
-                        coordinator.forgetTranslation(request, language)
+                        state = State.DONE
+                    } else {
+                        state = State.FAILED
+                        Feed.error((result as? TranslationResult.Err)?.message
+                            ?: NekoText.of("neko-translator.error.translate_failed"))
                     }
-                    state = State.FAILED
-                    Feed.error((result as? TranslationResult.Err)?.message
-                        ?: NekoText.of("neko-translator.error.translate_failed"))
                 }
             }
         }

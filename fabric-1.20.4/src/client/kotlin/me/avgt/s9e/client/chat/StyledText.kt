@@ -10,6 +10,7 @@ data class StyledSegment(val text: String, val style: Style)
 object StyledText {
     private const val OPEN = '\u27E6'
     private const val CLOSE = '\u27E7'
+    private const val FORMATTING = '\u00a7'
     private val MARKER = Regex("\\u27E6(\\d+)\\u27E7")
 
     /** Vanilla `<Name> ` prefix; never translated. */
@@ -49,9 +50,9 @@ object StyledText {
         }
     }
 
-    /** False for text a translation cannot change. */
+    /** False for text a translation cannot change; formatting codes are not text. */
     fun isTranslatable(payload: String): Boolean {
-        val text = stripMarkers(payload).trim()
+        val text = plain(payload).trim()
         if (text.length <= 1) return false
         if (text.none { it.isLetter() }) return false
         return text.any { it != text[0] }
@@ -66,6 +67,26 @@ object StyledText {
     }
 
     fun stripMarkers(text: String): String = MARKER.replace(text, "")
+
+    /** Markers and legacy formatting codes gone: what the player actually reads. */
+    fun plain(payload: String): String = stripFormatting(stripMarkers(payload))
+
+    /** Drops `§` formatting codes; their letters (a-f, k-o, r) are not text. */
+    fun stripFormatting(text: String): String {
+        if (text.indexOf(FORMATTING) < 0) return text
+
+        val result = StringBuilder(text.length)
+        var index = 0
+        while (index < text.length) {
+            if (text[index] == FORMATTING) {
+                index += 2
+            } else {
+                result.append(text[index])
+                index++
+            }
+        }
+        return result.toString()
+    }
 
     /** Rebuilds styles; null when the markers do not map back. */
     fun rebuild(text: String, segments: List<StyledSegment>): Component? {

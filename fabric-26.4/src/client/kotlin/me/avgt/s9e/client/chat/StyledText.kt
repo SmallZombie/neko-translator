@@ -60,9 +60,9 @@ object StyledText {
         }
     }
 
-    /** False for text a translation cannot change. */
+    /** False for text a translation cannot change; formatting codes are not text. */
     fun isTranslatable(payload: String): Boolean {
-        val text = stripMarkers(payload).trim()
+        val text = plain(payload).trim()
         if (text.length <= 1) return false
         if (text.none { it.isLetter() }) return false
         return text.any { it != text[0] }

@@ -3,6 +3,7 @@ package me.avgt.s9e.client.hud
 import java.util.WeakHashMap
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
@@ -71,7 +72,7 @@ class HudTextTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true))
+            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
         }
         return Unit(entry, segments)
     }

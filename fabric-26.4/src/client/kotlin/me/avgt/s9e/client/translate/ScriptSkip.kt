@@ -1,6 +1,7 @@
 package me.avgt.s9e.client.translate
 
 import me.avgt.s9e.client.Neko
+import me.avgt.s9e.client.chat.StyledText
 
 /**
  * Experimental: skips a request when the text already is in the target language.
@@ -11,8 +12,6 @@ import me.avgt.s9e.client.Neko
  * derived from OpenCC (Apache-2.0).
  */
 object ScriptSkip {
-    private const val FORMATTING = '\u00a7'
-
     private class Spec(
         val ranges: List<IntRange>,
         val required: List<IntRange> = emptyList(),
@@ -116,7 +115,7 @@ object ScriptSkip {
         if (!Neko.config.scriptSkip) return false
         val spec = SPECS[language] ?: return false
 
-        val visible = stripFormatting(text)
+        val visible = StyledText.plain(text)
         val letters = visible.filter { it.isLetter() }
         if (letters.isEmpty()) return false
         if (spec.required.isNotEmpty() && letters.none { c -> spec.required.any { c.code in it } }) return false
@@ -124,22 +123,5 @@ object ScriptSkip {
 
         val hits = letters.count { c -> spec.ranges.any { c.code in it } }
         return hits * 100 >= letters.length * 90
-    }
-
-    /** Drops `§` formatting codes; their letters (a-f, k-o, r) are not text. */
-    private fun stripFormatting(text: String): String {
-        if (text.indexOf(FORMATTING) < 0) return text
-
-        val result = StringBuilder(text.length)
-        var index = 0
-        while (index < text.length) {
-            if (text[index] == FORMATTING) {
-                index += 2
-            } else {
-                result.append(text[index])
-                index++
-            }
-        }
-        return result.toString()
     }
 }

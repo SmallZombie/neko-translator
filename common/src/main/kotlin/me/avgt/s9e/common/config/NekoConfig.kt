@@ -7,9 +7,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.UUID
 
-/** Local client settings; the API key never leaves this file. */
 class NekoConfig {
-    /** Master switch for [T] and auto translation. */
     @Volatile
     var enabled: Boolean = true
 
@@ -71,6 +69,18 @@ class NekoConfig {
 
     val linked: LinkedHashMap<UUID, String> = LinkedHashMap()
 
+    /** Rules that keep matching text untranslated until the player asks for it. */
+    val filters: MutableList<FilterRule> = ArrayList()
+
+    /** Bumped on every filter edit; compiled rules and caches follow it. */
+    @Volatile
+    var filtersRevision: Int = 0
+        private set
+
+    fun touchFilters() {
+        filtersRevision++
+    }
+
     fun hasLocalApi(): Boolean = apiBaseUrl.isNotBlank() && model.isNotBlank() && apiKey.isNotBlank()
 
     fun language(autoLanguage: String): String =
@@ -97,6 +107,7 @@ class NekoConfig {
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
         root.add("linked", playersToJson(linked))
+        root.add("filters", filtersToJson(filters))
         return root
     }
 
@@ -121,6 +132,8 @@ class NekoConfig {
         if (reasoningEffort == "off") reasoningEffort = "none"
         playersFromJson(root.getAsJsonArray("allowed"), allowed)
         playersFromJson(root.getAsJsonArray("linked"), linked)
+        filtersFromJson(root.getAsJsonArray("filters"), filters)
+        touchFilters()
     }
 
     companion object {
@@ -178,6 +191,33 @@ class NekoConfig {
                     null
                 } ?: continue
                 target[uuid] = obj.string("name", uuid.toString().substring(0, 8))
+            }
+        }
+
+        private fun filtersToJson(rules: List<FilterRule>): JsonArray {
+            val array = JsonArray()
+            for (rule in rules) {
+                val entry = JsonObject()
+                entry.addProperty("text", rule.text)
+                entry.addProperty("type", rule.type)
+                entry.addProperty("enabled", rule.enabled)
+                array.add(entry)
+            }
+            return array
+        }
+
+        private fun filtersFromJson(array: JsonArray?, target: MutableList<FilterRule>) {
+            target.clear()
+            if (array == null) return
+
+            for (element in array) {
+                if (!element.isJsonObject) continue
+                val obj = element.asJsonObject
+                val text = obj.string("text", "").trim()
+                if (text.isEmpty()) continue
+                val type = obj.string("type", FilterRule.CONTAINS)
+                    .takeIf { it in FilterRule.TYPES } ?: FilterRule.CONTAINS
+                target.add(FilterRule(text, type, obj.bool("enabled", true)))
             }
         }
     }

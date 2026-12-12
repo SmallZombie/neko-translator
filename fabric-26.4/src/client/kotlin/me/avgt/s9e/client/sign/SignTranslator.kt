@@ -3,6 +3,7 @@ package me.avgt.s9e.client.sign
 import java.util.IdentityHashMap
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.LineGroup.State
@@ -38,11 +39,23 @@ class SignTranslator(
             !ScriptSkip.shouldSkip(payload, language)
     }
 
-    private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String, val language: String) {
+    private class Parsed(
+        val lines: List<Line>,
+        val payloads: List<String>,
+        val blocked: Boolean,
+        val key: String,
+        val language: String,
+    ) {
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
-    private class Cached(val filtered: Boolean, val generation: Int, val scriptSkip: Boolean, val parsed: Parsed)
+    private class Cached(
+        val filtered: Boolean,
+        val generation: Int,
+        val scriptSkip: Boolean,
+        val filters: Int,
+        val parsed: Parsed,
+    )
 
     private val entries = object : LinkedHashMap<String, SignGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SignGroup>): Boolean =
@@ -76,9 +89,10 @@ class SignTranslator(
 
         // [T] goes on the last non-empty line; at least one requestable line exists here
         val last = parsed.lines.indexOfLast { it.requestable || it.component.string.isNotBlank() }
+        val style = entry?.markerStyle() ?: if (parsed.blocked) LineGroup.BLOCKED_STYLE else LineGroup.IDLE_STYLE
         result[last] = FormattedCharSequence.composite(
             result[last],
-            FormattedCharSequence.forward(" " + LineGroup.MARKER, entry?.markerStyle() ?: LineGroup.IDLE_STYLE),
+            FormattedCharSequence.forward(" " + LineGroup.MARKER, style),
         )
         return result
     }
@@ -159,7 +173,12 @@ class SignTranslator(
     }
 
     private fun entryOf(parsed: Parsed): SignGroup = entries.getOrPut(parsed.key) {
-        SignGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.language)
+        SignGroup(
+            parsed.payloads,
+            BooleanArray(parsed.lines.size) { parsed.lines[it].requestable },
+            parsed.language,
+            parsed.blocked,
+        )
     }
 
     private fun parse(signText: SignText, filtered: Boolean): Parsed {
@@ -168,7 +187,7 @@ class SignTranslator(
 
         parsed[signText]?.let {
             if (it.filtered == filtered && it.parsed.language == language && it.generation == generation &&
-                it.scriptSkip == config.scriptSkip
+                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision
             ) {
                 return it.parsed
             }
@@ -179,10 +198,11 @@ class SignTranslator(
             Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component), language)
         }
         val payloads = lines.map { it.payload }
-        val result = Parsed(lines, payloads, LineGroup.key(language, payloads), language)
+        val blocked = Filters.blocked(payloads.joinToString(" "))
+        val result = Parsed(lines, payloads, blocked, LineGroup.key(language, payloads), language)
 
         if (parsed.size >= MAX_PARSED) parsed.clear()
-        parsed[signText] = Cached(filtered, generation, config.scriptSkip, result)
+        parsed[signText] = Cached(filtered, generation, config.scriptSkip, config.filtersRevision, result)
         return result
     }
 
@@ -199,6 +219,7 @@ class SignTranslator(
         private val payloads: List<String>,
         private val requestable: BooleanArray,
         private val language: String,
+        private val blocked: Boolean,
     ) {
         private val translations = arrayOfNulls<String>(payloads.size)
         private val request = payloads.joinToString("\n")
@@ -215,24 +236,31 @@ class SignTranslator(
 
         fun markerStyle(): Style = Style.EMPTY.withColor(when (state) {
             State.TRANSLATING -> ChatFormatting.YELLOW
-            State.DONE -> if (showingOriginal) ChatFormatting.GRAY else ChatFormatting.GREEN
+            State.DONE -> when {
+                !showingOriginal -> ChatFormatting.GREEN
+                blocked -> ChatFormatting.BLUE
+                else -> ChatFormatting.GRAY
+            }
             State.FAILED -> ChatFormatting.RED
-            State.IDLE -> ChatFormatting.GRAY
+            State.IDLE -> if (blocked) ChatFormatting.BLUE else ChatFormatting.GRAY
         })
 
         fun toggle(coordinator: TranslationCoordinator) {
             when (state) {
-                State.IDLE -> start(coordinator)
+                State.IDLE -> start(coordinator, manual = true)
                 State.TRANSLATING -> Unit
                 State.DONE -> showingOriginal = !showingOriginal
                 State.FAILED -> {
                     coordinator.forgetFailure(request, language)
-                    start(coordinator)
+                    start(coordinator, manual = true)
                 }
             }
         }
 
-        fun start(coordinator: TranslationCoordinator) {
+        fun start(coordinator: TranslationCoordinator, manual: Boolean = false) {
+            // filtered signs wait for the player
+            if (blocked && !manual) return
+
             translations.fill(null)
             showingOriginal = false
             state = State.TRANSLATING

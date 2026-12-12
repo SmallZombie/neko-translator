@@ -3,6 +3,7 @@ package me.avgt.s9e.client.item
 import java.util.IdentityHashMap
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.mixin.AbstractContainerScreenAccess
 import me.avgt.s9e.client.translate.LineGroup
@@ -36,7 +37,7 @@ class ItemTranslator(
             !ScriptSkip.shouldSkip(payload, language)
     }
 
-    private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String) {
+    private class Parsed(val lines: List<Line>, val payloads: List<String>, val blocked: Boolean, val key: String) {
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
@@ -46,6 +47,7 @@ class ItemTranslator(
         val language: String,
         val generation: Int,
         val scriptSkip: Boolean,
+        val filters: Int,
     )
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
@@ -102,7 +104,7 @@ class ItemTranslator(
             result.add(translated(entry, line, index) ?: line.component)
         }
 
-        result[0] = result[0].copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker())
+        result[0] = result[0].copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker(parsed.blocked))
         return result
     }
 
@@ -127,7 +129,7 @@ class ItemTranslator(
 
         val entry = entries[parsed.key]
         val name = parsed.lines.firstOrNull()?.let { translated(entry, it, 0) } ?: original
-        return name.copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker())
+        return name.copy().append(Component.literal(" ")).append(entry?.marker() ?: LineGroup.idleMarker(parsed.blocked))
     }
 
     fun tick() {
@@ -243,7 +245,7 @@ class ItemTranslator(
     }
 
     private fun entryOf(parsed: Parsed): LineGroup = entries.getOrPut(parsed.key) {
-        LineGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable })
+        LineGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.blocked)
     }
 
     private fun parse(components: List<Component>, language: String): Parsed {
@@ -252,7 +254,8 @@ class ItemTranslator(
             Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component), language)
         }
         val payloads = lines.map { it.payload }
-        return Parsed(lines, payloads, LineGroup.key(language, payloads))
+        val blocked = Filters.blocked(payloads.joinToString(" "))
+        return Parsed(lines, payloads, blocked, LineGroup.key(language, payloads))
     }
 
     private fun snapshot(stack: ItemStack): Snapshot {
@@ -263,7 +266,7 @@ class ItemTranslator(
 
         snapshots[stack]?.let {
             if (it.advanced == advanced && it.language == language && it.generation == generation &&
-                it.scriptSkip == config.scriptSkip
+                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision
             ) {
                 return it
             }
@@ -271,7 +274,8 @@ class ItemTranslator(
 
         val parsed = withoutDecoration { parse(Screen.getTooltipFromItem(minecraft, stack), language) }
         if (snapshots.size >= MAX_SNAPSHOTS) snapshots.clear()
-        return Snapshot(parsed, advanced, language, generation, config.scriptSkip).also { snapshots[stack] = it }
+        return Snapshot(parsed, advanced, language, generation, config.scriptSkip, config.filtersRevision)
+            .also { snapshots[stack] = it }
     }
 
     private fun <T> withoutDecoration(block: () -> T): T {

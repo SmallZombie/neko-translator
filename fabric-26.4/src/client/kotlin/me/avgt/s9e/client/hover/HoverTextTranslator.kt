@@ -1,6 +1,7 @@
 package me.avgt.s9e.client.hover
 
 import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
@@ -39,7 +40,7 @@ class HoverTextTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return style
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true))
+            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
         }
         // same for hover text
         val now = System.currentTimeMillis()

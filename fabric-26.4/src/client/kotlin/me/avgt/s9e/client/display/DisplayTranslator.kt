@@ -8,6 +8,7 @@ import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -23,12 +24,17 @@ class DisplayTranslator(
         var source: Display.TextDisplay.TextRenderState? = null
         var lineWidth: Int = DEFAULT_LINE_WIDTH
         var segments: List<StyledSegment> = emptyList()
+        var payload: String = ""
+        var key: String = ""
+        var eligible: Boolean = false
         var group: LineGroup? = null
         var info: Display.TextDisplay.CachedInfo? = null
         var infoText: String? = null
     }
 
     private val entries = WeakHashMap<Display.TextDisplay, Entry>()
+
+    private val typewriter = TypewriterGate(config)
 
     private val groups = object : LinkedHashMap<String, LineGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
@@ -59,32 +65,50 @@ class DisplayTranslator(
         val source = entity.textRenderState() ?: return null
 
         val cached = entries[entity]
-        if (cached != null && cached.source === source) return cached
+        if (cached != null && cached.source === source) {
+            resolve(entity, cached)
+            return cached
+        }
         if (!reachable(entity)) return null
 
         val entry = cached ?: Entry().also { entries[entity] = it }
         entry.source = source
         entry.lineWidth = source.lineWidth()
         entry.segments = StyledText.flatten(source.text())
+        entry.payload = StyledText.payload(entry.segments)
         entry.info = null
         entry.infoText = null
         entry.group = null
+        entry.eligible = false
+        entry.key = ""
 
-        val payload = StyledText.payload(entry.segments)
         val language = language()
-        if (!StyledText.isTranslatable(payload) || ScriptSkip.shouldSkip(payload, language)) return entry
+        if (!StyledText.isTranslatable(entry.payload) || ScriptSkip.shouldSkip(entry.payload, language)) return entry
 
         // holograms have no [T]: filtered text stays untranslated
-        if (Filters.blocked(payload)) return entry
+        if (Filters.blocked(entry.payload)) return entry
 
         if (language == LanguageKeys.clientLanguage() && !LanguageKeys.hasForeignText(source.text())) return entry
 
-        val group = groups.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true))
+        entry.eligible = true
+        entry.key = LineGroup.key(language, listOf(entry.payload))
+        resolve(entity, entry)
+        return entry
+    }
+
+    private fun resolve(entity: Display.TextDisplay, entry: Entry) {
+        if (!entry.eligible) return
+
+        if (!typewriter.allow(entity, entry.payload)) {
+            entry.group = null
+            return
+        }
+
+        val group = entry.group ?: groups.getOrPut(entry.key) {
+            LineGroup(listOf(entry.payload), booleanArrayOf(true))
         }
         entry.group = group
         if (group.state == LineGroup.State.IDLE) group.start(coordinator)
-        return entry
     }
 
     private fun reachable(entity: Display.TextDisplay): Boolean {

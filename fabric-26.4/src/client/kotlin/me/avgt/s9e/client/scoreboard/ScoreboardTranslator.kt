@@ -5,6 +5,7 @@ import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -46,12 +47,15 @@ class ScoreboardTranslator(
             size > MAX_GROUPS
     }
 
+    private val typewriter = TypewriterGate(config)
+
     /** false: vanilla draws */
     fun display(graphics: GuiGraphicsExtractor, objective: Objective): Boolean {
         if (!config.enabled || !config.translateScoreboard) return false
 
         val parsed = parse(objective)
         if (!parsed.hasWork) return false
+        if (!typewriter.allow(objective, parsed.payloads)) return false
 
         val group = groups.getOrPut(parsed.key) { LineGroup(parsed.payloads, parsed.requestable) }
         if (group.state == LineGroup.State.IDLE) group.start(coordinator)

@@ -224,6 +224,14 @@ class ConfigScreen(
                 .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
                 .build()
         )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.typewriter"), font)
+                .pos(left, panelTop + 146)
+                .selected(config.typewriterCompat)
+                .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
+                .build()
+        )
     }
 
     override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {

@@ -7,6 +7,7 @@ import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.network.chat.Component
@@ -16,20 +17,29 @@ class HudTextTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
+    enum class Slot { TITLE, SUBTITLE, ACTIONBAR }
+
     private class Unit(val entry: LineGroup, val segments: List<StyledSegment>)
+
+    private class Bar(val component: Component, val channel: Int)
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
             size > MAX_ENTRIES
     }
 
-    private val visibleBossbars = ArrayList<LineGroup>()
+    private val typewriter = TypewriterGate(config)
+
+    private val visibleBars = ArrayList<Bar>()
+
+    /** bar channel = frame render order */
+    private var bossbarIndex = 0
 
     /** Last draw time; a pause means it's shown again */
     private val shownAt = WeakHashMap<LineGroup, Long>()
 
-    fun title(component: Component): Component {
-        val unit = unitOf(component, config.translateTitles) ?: return component
+    fun title(component: Component, slot: Slot): Component {
+        val unit = unitOf(component, config.translateTitles, slot) ?: return component
         val now = System.currentTimeMillis()
         val last = shownAt.put(unit.entry, now)
         // shown again after a pause: retry failed title
@@ -41,28 +51,36 @@ class HudTextTranslator(
     }
 
     fun bossbar(component: Component): Component {
-        val unit = unitOf(component, config.translateBossbar) ?: return component
-        visibleBossbars.add(unit.entry)
+        val channel = bossbarIndex++
+        visibleBars.add(Bar(component, channel))
+        val unit = unitOf(component, config.translateBossbar, channel) ?: return component
         if (config.autoTranslate && unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit)
     }
 
     fun beginBossbarFrame() {
-        visibleBossbars.clear()
+        visibleBars.clear()
+        bossbarIndex = 0
     }
 
     fun toggleBossbar(): Boolean {
-        if (!config.enabled || !config.translateBossbar || visibleBossbars.isEmpty()) return false
+        if (!config.enabled || !config.translateBossbar || visibleBars.isEmpty()) return false
 
-        for (entry in visibleBossbars) entry.toggle(coordinator)
-        return true
+        var toggled = false
+        for (bar in visibleBars) {
+            val unit = unitOf(bar.component, true, bar.channel, manual = true) ?: continue
+            unit.entry.toggle(coordinator)
+            toggled = true
+        }
+        return toggled
     }
 
-    private fun unitOf(component: Component, enabled: Boolean): Unit? {
+    private fun unitOf(component: Component, enabled: Boolean, channel: Any, manual: Boolean = false): Unit? {
         if (!config.enabled || !enabled) return null
 
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
+        if (!typewriter.allow(channel, payload, manual)) return null
         if (!StyledText.isTranslatable(payload)) return null
 
         val language = language()

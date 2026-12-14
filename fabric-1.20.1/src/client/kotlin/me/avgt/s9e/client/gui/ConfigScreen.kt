@@ -191,6 +191,11 @@ class ConfigScreen(
             config.translateAdvancements = value
             Neko.saveConfig()
         })
+
+        addRenderableWidget(checkbox(left, panelTop + 146, Component.translatable("neko-translator.config.typewriter"), config.typewriterCompat) { value ->
+            config.typewriterCompat = value
+            Neko.saveConfig()
+        })
     }
 
     /** 1.20.1 has no checkbox builder/callback */

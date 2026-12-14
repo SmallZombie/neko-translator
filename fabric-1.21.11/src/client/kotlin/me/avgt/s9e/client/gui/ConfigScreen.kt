@@ -242,6 +242,15 @@ class ConfigScreen(
                 .onValueChange { _, value -> config.fontFallback = value; Neko.saveConfig() }
                 .build()
         )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.typewriter"), font)
+                .pos(left, panelTop + TYPEWRITER_ROW)
+                .maxWidth(contentWidth)
+                .selected(config.typewriterCompat)
+                .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
+                .build()
+        )
     }
 
     override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -358,5 +367,6 @@ class ConfigScreen(
         private const val LABEL_OFFSET = 10
 
         private const val FONT_ROW = 146
+        private const val TYPEWRITER_ROW = 168
     }
 }

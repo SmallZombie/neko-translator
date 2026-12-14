@@ -62,6 +62,9 @@ class NekoConfig {
     var fontFallback: Boolean = true
 
     @Volatile
+    var typewriterCompat: Boolean = false
+
+    @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
 
     /** [REASONING_LEVELS] entry; sent as reasoning_effort */
@@ -107,6 +110,7 @@ class NekoConfig {
         root.addProperty("translateAdvancements", translateAdvancements)
         root.addProperty("scriptSkip", scriptSkip)
         root.addProperty("fontFallback", fontFallback)
+        root.addProperty("typewriterCompat", typewriterCompat)
         root.addProperty("targetLanguage", targetLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
@@ -131,6 +135,7 @@ class NekoConfig {
         translateAdvancements = root.bool("translateAdvancements", true)
         scriptSkip = root.bool("scriptSkip", true)
         fontFallback = root.bool("fontFallback", true)
+        typewriterCompat = root.bool("typewriterCompat", false)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
         // legacy "off"

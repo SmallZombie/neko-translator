@@ -4,6 +4,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.advancements.DisplayInfo
@@ -24,7 +25,9 @@ class AdvancementTranslator(
             size > MAX_ENTRIES
     }
 
-    private var hovered: Unit? = null
+    private val typewriter = TypewriterGate(config)
+
+    private var hovered: DisplayInfo? = null
 
     private var hoveredAt: Long = 0
 
@@ -32,8 +35,8 @@ class AdvancementTranslator(
         hovered = null
     }
 
-    fun title(component: Component): Component {
-        val unit = unitOf(component) ?: return component
+    fun title(component: Component, channel: Any): Component {
+        val unit = unitOf(component, channel) ?: return component
         if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit, 0)
     }
@@ -41,6 +44,7 @@ class AdvancementTranslator(
     fun hover(display: DisplayInfo) {
         if (!config.enabled || !config.translateAdvancements) return
 
+        hovered = display
         val unit = unitOf(display) ?: return
         val now = System.currentTimeMillis()
         val entry = unit.entry
@@ -51,14 +55,14 @@ class AdvancementTranslator(
             if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
         }
 
-        hovered = unit
         hoveredAt = now
     }
 
     fun toggleHovered(): Boolean {
         if (!config.enabled || !config.translateAdvancements) return false
-        val entry = hovered?.entry ?: return false
-        entry.toggle(coordinator)
+        val display = hovered ?: return false
+        val unit = unitOf(display, manual = true) ?: return false
+        unit.entry.toggle(coordinator)
         return true
     }
 
@@ -97,7 +101,7 @@ class AdvancementTranslator(
         return true
     }
 
-    private fun unitOf(display: DisplayInfo): Unit? {
+    private fun unitOf(display: DisplayInfo, manual: Boolean = false): Unit? {
         if (!config.enabled || !config.translateAdvancements) return null
 
         val title = display.title
@@ -106,6 +110,8 @@ class AdvancementTranslator(
         val descriptionSegments = StyledText.flatten(description)
         val titlePayload = StyledText.payload(titleSegments)
         val descriptionPayload = StyledText.payload(descriptionSegments)
+        val payloads = listOf(titlePayload, descriptionPayload)
+        if (!typewriter.allow(display, payloads, manual)) return null
         val language = language()
         val skipLocalized = language == LanguageKeys.clientLanguage()
 
@@ -115,18 +121,18 @@ class AdvancementTranslator(
         )
         if (!requestable.any { it }) return null
 
-        val payloads = listOf(titlePayload, descriptionPayload)
         val entry = entries.getOrPut(LineGroup.key(language, payloads)) {
             LineGroup(payloads, requestable)
         }
         return Unit(entry, titleSegments, descriptionSegments)
     }
 
-    private fun unitOf(component: Component): Unit? {
+    private fun unitOf(component: Component, channel: Any): Unit? {
         if (!config.enabled || !config.translateAdvancements) return null
 
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
+        if (!typewriter.allow(channel, payload)) return null
         if (!StyledText.isTranslatable(payload)) return null
 
         val language = language()

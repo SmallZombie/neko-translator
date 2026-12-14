@@ -273,6 +273,15 @@ class ConfigScreen(
                 .onValueChange { _, value -> config.fontFallback = value; Neko.saveConfig() }
                 .build()
         )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.typewriter"), font)
+                .pos(left, panelTop + TYPEWRITER_ROW)
+                .maxWidth(contentWidth)
+                .selected(config.typewriterCompat)
+                .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
+                .build()
+        )
     }
 
     private fun filtersTab(left: Int, contentWidth: Int) {
@@ -582,6 +591,7 @@ class ConfigScreen(
 
         private const val SCRIPT_ROW = 146
         private const val FONT_ROW = 168
+        private const val TYPEWRITER_ROW = 190
 
         private const val FILTER_ROWS = 7
         private const val FILTER_SEARCH = 24

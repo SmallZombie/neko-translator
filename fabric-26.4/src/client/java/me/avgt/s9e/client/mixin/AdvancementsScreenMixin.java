@@ -28,6 +28,6 @@ public abstract class AdvancementsScreenMixin {
 			index = 1
 	)
 	private Component neko$translatedWindowTitle(final Component title) {
-		return NekoTranslatorClient.advancementTitle(title);
+		return NekoTranslatorClient.advancementTitle(title, (AdvancementsScreen) (Object) this);
 	}
 }

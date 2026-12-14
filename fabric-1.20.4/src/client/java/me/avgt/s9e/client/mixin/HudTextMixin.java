@@ -1,18 +1,31 @@
 package me.avgt.s9e.client.mixin;
 
 import me.avgt.s9e.client.NekoTranslatorClient;
+import me.avgt.s9e.client.hud.HudTextTranslator.Slot;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /** Width and line replaced to re-centre */
 @Mixin(Gui.class)
 public abstract class HudTextMixin {
+	@Shadow private Component overlayMessageString;
+	@Shadow private Component title;
+	@Shadow private Component subtitle;
+
+	private Slot slotOf(final Component text) {
+		if (text == this.overlayMessageString) return Slot.ACTIONBAR;
+		if (text == this.title) return Slot.TITLE;
+		if (text == this.subtitle) return Slot.SUBTITLE;
+		return Slot.OTHER;
+	}
+
 	@Redirect(
 			method = "render",
 			at = @At(
@@ -21,7 +34,8 @@ public abstract class HudTextMixin {
 			)
 	)
 	private int neko$translatedWidth(final Font font, final FormattedText text) {
-		return font.width(NekoTranslatorClient.hudText((Component) text));
+		Component component = (Component) text;
+		return font.width(NekoTranslatorClient.hudText(component, slotOf(component)));
 	}
 
 	@Redirect(
@@ -38,6 +52,6 @@ public abstract class HudTextMixin {
 			final int x,
 			final int y,
 			final int color) {
-		return graphics.drawString(font, NekoTranslatorClient.hudText(text), x, y, color);
+		return graphics.drawString(font, NekoTranslatorClient.hudText(text, slotOf(text)), x, y, color);
 	}
 }

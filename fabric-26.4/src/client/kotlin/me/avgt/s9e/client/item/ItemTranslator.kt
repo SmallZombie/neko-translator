@@ -8,6 +8,7 @@ import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.mixin.AbstractContainerScreenAccess
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -54,6 +55,8 @@ class ItemTranslator(
             size > MAX_ENTRIES
     }
 
+    private val typewriter = TypewriterGate(config)
+
     private val snapshots = IdentityHashMap<ItemStack, Snapshot>()
 
     /** Guards throw-away tooltips from the tooltip mixin */
@@ -79,7 +82,7 @@ class ItemTranslator(
     private var merchant: MerchantScreen? = null
     private var merchantOffers = 0
 
-    fun decorate(lines: List<Component>): List<Component> {
+    fun decorate(lines: List<Component>, stack: ItemStack): List<Component> {
         if (synthetic.get() || !config.enabled || lines.isEmpty()) return lines
 
         val minecraft = Minecraft.getInstance()
@@ -94,6 +97,9 @@ class ItemTranslator(
 
         val parsed = parse(lines, language())
         if (!parsed.hasWork) return lines
+
+        val channel = if (hover) stack else hoveredSlot() ?: stack
+        if (!typewriter.allow(channel, parsed.payloads)) return lines
 
         val entry = if (hover) hoverEntry(parsed) else entries[parsed.key]
         val result = ArrayList<Component>(parsed.lines.size)
@@ -124,6 +130,9 @@ class ItemTranslator(
 
         val parsed = snapshot(stack).parsed
         if (!parsed.hasWork) return original
+
+        val player = Minecraft.getInstance().player ?: return original
+        if (!typewriter.allow(player.inventory.selectedSlot, parsed.payloads)) return original
 
         val entry = entries[parsed.key]
         val name = parsed.lines.firstOrNull()?.let { translated(entry, it, 0) } ?: original
@@ -168,6 +177,7 @@ class ItemTranslator(
         val parsed = snapshot(stack).parsed
         if (!parsed.hasWork) return false
 
+        typewriter.allow(slot, parsed.payloads, manual = true)
         entryOf(parsed).toggle(coordinator)
         return true
     }
@@ -176,13 +186,16 @@ class ItemTranslator(
         val inventory = player.inventory
         val slot = inventory.selectedSlot
         val stack = inventory.getItem(slot)
-        if (stack === lastHeld && slot == lastHeldSlot) return
+        if (stack === lastHeld && slot == lastHeldSlot) {
+            if (config.autoTranslate && config.typewriterCompat) startIfIdle(stack, slot)
+            return
+        }
 
         lastHeld = stack
         lastHeldSlot = slot
         if (!config.autoTranslate || stack.isEmpty()) return
 
-        startIfIdle(stack)
+        startIfIdle(stack, slot)
     }
 
     private fun trackHover() {
@@ -193,18 +206,23 @@ class ItemTranslator(
             return
         }
 
-        if (slot === hoverSlot && stack === hoverStack) return
+        if (slot === hoverSlot && stack === hoverStack) {
+            if (config.typewriterCompat) startIfIdle(stack, slot)
+            return
+        }
         hoverSlot = slot
         hoverStack = stack
 
-        startIfIdle(stack)
+        startIfIdle(stack, slot)
     }
 
-    private fun startIfIdle(stack: ItemStack) {
+    private fun startIfIdle(stack: ItemStack, channel: Any? = null) {
         if (stack.isEmpty) return
 
         val parsed = snapshot(stack).parsed
         if (!parsed.hasWork) return
+
+        if (channel != null && !typewriter.allow(channel, parsed.payloads)) return
 
         val entry = entryOf(parsed)
         if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)

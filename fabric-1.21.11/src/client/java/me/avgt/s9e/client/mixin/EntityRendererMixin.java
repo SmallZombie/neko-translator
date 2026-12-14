@@ -20,7 +20,7 @@ public abstract class EntityRendererMixin {
 
 		final Component original = callback.getReturnValue();
 		if (original != null) {
-			callback.setReturnValue(NekoTranslatorClient.entityName(original));
+			callback.setReturnValue(NekoTranslatorClient.entityName(entity, original));
 		}
 	}
 }

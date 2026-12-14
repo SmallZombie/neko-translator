@@ -3,6 +3,7 @@ package me.avgt.s9e.client.mixin;
 import me.avgt.s9e.client.NekoTranslatorClient;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,6 +25,6 @@ public abstract class EntityRendererMixin {
 		if (args.get(0) instanceof Player) return;
 
 		Component original = args.get(1);
-		args.set(1, NekoTranslatorClient.entityName(original));
+		args.set(1, NekoTranslatorClient.entityName((Entity) args.get(0), original));
 	}
 }

@@ -19,6 +19,6 @@ public abstract class AdvancementToastMixin {
 			index = 0
 	)
 	private FormattedText neko$translatedTitle(final FormattedText title) {
-		return NekoTranslatorClient.advancementTitle((Component) title);
+		return NekoTranslatorClient.advancementTitle((Component) title, (AdvancementToast) (Object) this);
 	}
 }

@@ -20,7 +20,7 @@ public abstract class ItemStackTooltipMixin {
 			final TooltipFlag flag,
 			final CallbackInfoReturnable<List<Component>> callbackInfo) {
 		List<Component> lines = callbackInfo.getReturnValue();
-		List<Component> decorated = NekoTranslatorClient.itemTooltip(lines);
+		List<Component> decorated = NekoTranslatorClient.itemTooltip((ItemStack) (Object) this, lines);
 		if (decorated != lines) {
 			callbackInfo.setReturnValue(decorated);
 		}

@@ -8,6 +8,7 @@ import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.LineGroup.State
 import me.avgt.s9e.client.translate.ScriptSkip
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.client.util.Feed
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.text.NekoText
@@ -15,11 +16,13 @@ import me.avgt.s9e.common.translate.TranslationCoordinator
 import me.avgt.s9e.common.translate.TranslationResult
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
+import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.level.block.entity.SignBlockEntity
 import net.minecraft.world.level.block.entity.SignText
+import net.minecraft.world.level.block.entity.SignTextSlot
 import net.minecraft.world.phys.BlockHitResult
 
 class SignTranslator(
@@ -56,6 +59,12 @@ class SignTranslator(
         val parsed: Parsed,
     )
 
+    private data class SignChannel(val pos: BlockPos, val front: Boolean)
+
+    private val typewriter = TypewriterGate(config)
+
+    private val renderChannel = ThreadLocal<SignChannel?>()
+
     private val entries = object : LinkedHashMap<String, SignGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, SignGroup>): Boolean =
             size > MAX_ENTRIES
@@ -65,6 +74,14 @@ class SignTranslator(
 
     private var aimed: SignText? = null
     private var dwell = 0
+
+    fun beginRender(pos: BlockPos, front: Boolean) {
+        renderChannel.set(SignChannel(pos, front))
+    }
+
+    fun endRender() {
+        renderChannel.remove()
+    }
 
     fun display(
         signText: SignText,
@@ -76,6 +93,9 @@ class SignTranslator(
 
         val parsed = parse(signText, filtered)
         if (!parsed.hasWork) return original
+
+        val channel = renderChannel.get()
+        if (channel != null && !typewriter.allow(channel, parsed.payloads)) return original
 
         val entry = entries[parsed.key]
         val result = original.copyOf()
@@ -107,7 +127,8 @@ class SignTranslator(
             clearAim()
             return
         }
-        val text = sign.getText(sign.getSlotPlayerIsFacing(player))
+        val slot = sign.getSlotPlayerIsFacing(player)
+        val text = sign.getText(slot)
 
         if (text !== aimed) {
             aimed = text
@@ -119,6 +140,9 @@ class SignTranslator(
 
         val parsed = parse(text, minecraft.isTextFilteringEnabled())
         if (!parsed.hasWork) return
+
+        val channel = SignChannel(sign.blockPos, slot == SignTextSlot.FRONT)
+        if (!typewriter.allow(channel, parsed.payloads)) return
 
         val entry = entryOf(parsed)
         if (entry.state == State.IDLE) entry.start(coordinator)
@@ -132,9 +156,12 @@ class SignTranslator(
         if (minecraft.gui.screen() != null) return false
 
         val sign = aimedSign(minecraft) ?: return false
-        val parsed = parse(sign.getText(sign.getSlotPlayerIsFacing(player)), minecraft.isTextFilteringEnabled())
+        val slot = sign.getSlotPlayerIsFacing(player)
+        val parsed = parse(sign.getText(slot), minecraft.isTextFilteringEnabled())
         if (!parsed.hasWork) return false
 
+        val channel = SignChannel(sign.blockPos, slot == SignTextSlot.FRONT)
+        typewriter.allow(channel, parsed.payloads, manual = true)
         entryOf(parsed).toggle(coordinator)
         return true
     }

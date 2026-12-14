@@ -2,6 +2,7 @@ package me.avgt.s9e.client
 
 import me.avgt.s9e.client.command.NekoCommands
 import me.avgt.s9e.client.gui.NekoScreens
+import me.avgt.s9e.client.hud.HudTextTranslator
 import me.avgt.s9e.net.RelayPayloads
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -22,11 +23,13 @@ import net.minecraft.client.gui.screens.dialog.DialogScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.entity.Display
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.block.entity.SignText
 import net.minecraft.world.scores.Objective
@@ -116,8 +119,8 @@ object NekoTranslatorClient : ClientModInitializer {
     }
 
     @JvmStatic
-    fun hudText(component: Component): Component =
-        if (Neko.ready) Neko.hud.title(component) else component
+    fun hudText(component: Component, slot: HudTextTranslator.Slot): Component =
+        if (Neko.ready) Neko.hud.title(component, slot) else component
 
     @JvmStatic
     fun bossbarText(component: Component): Component =
@@ -129,12 +132,22 @@ object NekoTranslatorClient : ClientModInitializer {
     }
 
     @JvmStatic
-    fun itemTooltip(lines: List<Component>): List<Component> =
-        if (Neko.ready) Neko.items.decorate(lines) else lines
+    fun itemTooltip(stack: ItemStack, lines: List<Component>): List<Component> =
+        if (Neko.ready) Neko.items.decorate(lines, stack) else lines
 
     @JvmStatic
     fun itemName(stack: ItemStack, original: Component): Component =
         if (Neko.ready) Neko.items.hudName(stack, original) else original
+
+    @JvmStatic
+    fun beginSignRender(pos: BlockPos, front: Boolean) {
+        if (Neko.ready) Neko.signs.beginRender(pos, front)
+    }
+
+    @JvmStatic
+    fun endSignRender() {
+        if (Neko.ready) Neko.signs.endRender()
+    }
 
     @JvmStatic
     fun signLines(
@@ -146,8 +159,8 @@ object NekoTranslatorClient : ClientModInitializer {
         if (Neko.ready) Neko.signs.display(signText, filtered, original) { prepare.apply(it) } else original
 
     @JvmStatic
-    fun entityName(component: Component): Component =
-        if (Neko.ready) Neko.names.nameTag(component) else component
+    fun entityName(entity: Entity, component: Component): Component =
+        if (Neko.ready) Neko.names.nameTag(component, entity) else component
 
     /** true: mod drew it; vanilla skips */
     @JvmStatic
@@ -221,8 +234,8 @@ object NekoTranslatorClient : ClientModInitializer {
     }
 
     @JvmStatic
-    fun advancementTitle(component: Component): Component =
-        if (Neko.ready) Neko.advancements.title(component) else component
+    fun advancementTitle(component: Component, channel: Any): Component =
+        if (Neko.ready) Neko.advancements.title(component, channel) else component
 
     @JvmStatic
     fun advancementHover(display: DisplayInfo) {

@@ -4,6 +4,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -25,13 +26,15 @@ class EntityNameTranslator(
             size > MAX_ENTRIES
     }
 
+    private val typewriter = TypewriterGate(config)
+
     private var aimed: Entity? = null
     private var dwell = 0
 
-    fun nameTag(component: Component): Component {
+    fun nameTag(component: Component, entity: Entity): Component {
         if (!config.enabled) return component
 
-        val unit = unitOf(component) ?: return component
+        val unit = unitOf(component, entity) ?: return component
         return decorated(component, unit)
     }
 
@@ -57,7 +60,7 @@ class EntityNameTranslator(
         if (dwell < DWELL) return
 
         val name = entity.displayName ?: return
-        val unit = unitOf(name) ?: return
+        val unit = unitOf(name, entity) ?: return
         if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
     }
 
@@ -69,7 +72,7 @@ class EntityNameTranslator(
 
         val entity = aimedEntity(minecraft) ?: return false
         val name = entity.displayName ?: return false
-        val unit = unitOf(name) ?: return false
+        val unit = unitOf(name, entity, manual = true) ?: return false
 
         unit.entry.toggle(coordinator)
         return true
@@ -86,9 +89,10 @@ class EntityNameTranslator(
         return if (entity is ItemFrame || entity is Player) null else entity
     }
 
-    private fun unitOf(component: Component): Unit? {
+    private fun unitOf(component: Component, channel: Entity, manual: Boolean = false): Unit? {
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
+        if (!typewriter.allow(channel, payload, manual)) return null
         if (!StyledText.isTranslatable(payload)) return null
 
         val language = language()

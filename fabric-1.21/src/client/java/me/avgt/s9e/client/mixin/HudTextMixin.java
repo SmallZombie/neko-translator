@@ -1,6 +1,7 @@
 package me.avgt.s9e.client.mixin;
 
 import me.avgt.s9e.client.NekoTranslatorClient;
+import me.avgt.s9e.client.hud.HudTextTranslator.Slot;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -28,7 +29,7 @@ public abstract class HudTextMixin {
 			final int y,
 			final int width,
 			final int color) {
-		return neko$draw(graphics, font, text, y, color);
+		return neko$draw(graphics, font, text, y, color, Slot.TITLE);
 	}
 
 	@Redirect(
@@ -47,7 +48,7 @@ public abstract class HudTextMixin {
 			final int y,
 			final int width,
 			final int color) {
-		return neko$draw(graphics, font, text, y, color);
+		return neko$draw(graphics, font, text, y, color, Slot.SUBTITLE);
 	}
 
 	@Redirect(
@@ -65,12 +66,17 @@ public abstract class HudTextMixin {
 			final int y,
 			final int width,
 			final int color) {
-		return neko$draw(graphics, font, text, y, color);
+		return neko$draw(graphics, font, text, y, color, Slot.ACTIONBAR);
 	}
 
 	private static int neko$draw(
-			final GuiGraphics graphics, final Font font, final Component text, final int y, final int color) {
-		Component shown = NekoTranslatorClient.hudText(text);
+			final GuiGraphics graphics,
+			final Font font,
+			final Component text,
+			final int y,
+			final int color,
+			final Slot slot) {
+		Component shown = NekoTranslatorClient.hudText(text, slot);
 		int shownWidth = font.width(shown);
 		return graphics.drawStringWithBackdrop(font, shown, -shownWidth / 2, y, shownWidth, color);
 	}

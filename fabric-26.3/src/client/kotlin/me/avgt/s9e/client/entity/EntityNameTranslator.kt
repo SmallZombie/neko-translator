@@ -37,6 +37,9 @@ class EntityNameTranslator(
         if (!config.enabled) return component
 
         val unit = unitOf(component, entity) ?: return component
+        if (isTextEntity(entity) && readable(entity) && unit.entry.state == LineGroup.State.IDLE) {
+            unit.entry.start(coordinator)
+        }
         return decorated(component, unit)
     }
 
@@ -89,7 +92,17 @@ class EntityNameTranslator(
         return if (entity is ItemFrame || entity is Player) null else entity
     }
 
+    private fun isTextEntity(entity: Entity): Boolean =
+        entity.isInvisible && entity.isCustomNameVisible
+
+    private fun readable(entity: Entity): Boolean {
+        val player = Minecraft.getInstance().player ?: return false
+        return entity.distanceToSqr(player) <= NAME_RANGE * NAME_RANGE
+    }
+
     private fun unitOf(component: Component, channel: Entity, manual: Boolean = false): Unit? {
+        if (isTextEntity(channel) && !config.translateDisplays) return null
+
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
         if (!typewriter.allow(channel, payload, manual)) return null
@@ -120,5 +133,6 @@ class EntityNameTranslator(
     private companion object {
         const val DWELL = 4
         const val MAX_ENTRIES = 256
+        const val NAME_RANGE = 20.0
     }
 }

@@ -13,7 +13,7 @@
   "neko-translator.config.auto_translate": "Auto translate",
   "neko-translator.config.translate_titles": "Translate titles",
   "neko-translator.config.translate_bossbar": "Translate Bossbar",
-  "neko-translator.config.translate_displays": "Translate text displays",
+  "neko-translator.config.translate_displays": "Translate text entities",
   "neko-translator.config.translate_scoreboard": "Translate scoreboard",
   "neko-translator.config.translate_hovers": "Translate tooltips",
   "neko-translator.config.translate_advancements": "Translate advancements",

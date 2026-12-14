@@ -30,6 +30,7 @@ A real-time Minecraft translation mod powered by Large Language Models (LLMs).
 - **Scoreboard**: Translate the scoreboard title and content text.
 - **Achievements**: Translate achievement notification text and the content in the achievements GUI.
 - **Dialog**: Translate the text and controls in the dialog.
+- **Send Translation**: Start a chat message with "." to activate chat translation
 
 ### Delegated Translation
 

@@ -28,17 +28,18 @@ public abstract class BookViewScreenMixin {
 	@Shadow protected abstract int menuControlsTop();
 
 	@Unique private int neko$seenVersion = -1;
+	@Unique private Button neko$translateButton;
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void neko$addTranslateButton(final CallbackInfo callbackInfo) {
-		if (!NekoTranslatorClient.bookVisible()) return;
-
 		BookViewScreen screen = (BookViewScreen) (Object) this;
-		Button button = Button.builder(Component.empty(), clicked -> NekoTranslatorClient.onBookButton(screen))
+		if (!NekoTranslatorClient.bookVisible(screen)) return;
+
+		this.neko$translateButton = Button.builder(Component.empty(), clicked -> NekoTranslatorClient.onBookButton(screen))
 				.bounds(neko$buttonX(screen.width), this.menuControlsTop(), NEKO_BUTTON_SIZE, NEKO_BUTTON_SIZE)
 				.build();
 
-		((ScreenAccess) this).nekoAddRenderableWidget(button);
+		((ScreenAccess) this).nekoAddRenderableWidget(this.neko$translateButton);
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))
@@ -50,6 +51,11 @@ public abstract class BookViewScreenMixin {
 			final CallbackInfo callbackInfo) {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
 		NekoTranslatorClient.onBookFrame(screen, this.currentPage, this.bookAccess.getPage(this.currentPage));
+
+		// hide on pages already in target language
+		if (this.neko$translateButton != null) {
+			this.neko$translateButton.visible = NekoTranslatorClient.bookVisible(screen);
+		}
 	}
 
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
@@ -60,7 +66,7 @@ public abstract class BookViewScreenMixin {
 			final float partialTick,
 			final CallbackInfo callbackInfo) {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
-		if (!NekoTranslatorClient.bookVisible()) return;
+		if (!NekoTranslatorClient.bookVisible(screen)) return;
 
 		int x = neko$buttonX(screen.width) + 7;
 		int y = this.menuControlsTop() + 6;

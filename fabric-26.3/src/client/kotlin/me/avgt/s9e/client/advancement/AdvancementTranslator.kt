@@ -4,6 +4,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
@@ -113,8 +114,10 @@ class AdvancementTranslator(
         val skipLocalized = language == LanguageKeys.clientLanguage()
 
         val requestable = booleanArrayOf(
-            (!skipLocalized || LanguageKeys.hasForeignText(title)) && StyledText.isTranslatable(titlePayload),
-            (!skipLocalized || LanguageKeys.hasForeignText(description)) && StyledText.isTranslatable(descriptionPayload),
+            (!skipLocalized || LanguageKeys.hasForeignText(title)) &&
+                StyledText.isTranslatable(titlePayload) && !ScriptSkip.shouldSkip(titlePayload, language),
+            (!skipLocalized || LanguageKeys.hasForeignText(description)) &&
+                StyledText.isTranslatable(descriptionPayload) && !ScriptSkip.shouldSkip(descriptionPayload, language),
         )
         if (!requestable.any { it }) return null
 
@@ -135,6 +138,7 @@ class AdvancementTranslator(
         val language = language()
         val skipLocalized = language == LanguageKeys.clientLanguage()
         if (skipLocalized && !LanguageKeys.hasForeignText(component)) return null
+        if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
             LineGroup(listOf(payload), booleanArrayOf(true))

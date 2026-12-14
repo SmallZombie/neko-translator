@@ -4,6 +4,7 @@ import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
+import me.avgt.s9e.client.translate.ScriptSkip
 import me.avgt.s9e.client.translate.TypewriterGate
 import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
@@ -69,7 +70,7 @@ class ScoreboardTranslator(
         val scoreboard = objective.scoreboard
         val format = objective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT)
 
-        val title = text(objective.displayName, skipLocalized)
+        val title = text(objective.displayName, skipLocalized, language)
         val rows = scoreboard.listPlayerScores(objective)
             .filter { !it.isHidden() }
             .sortedWith(DISPLAY_ORDER)
@@ -77,7 +78,7 @@ class ScoreboardTranslator(
             .map { entry ->
                 val team = scoreboard.getPlayersTeam(entry.owner())
                 Row(
-                    text(PlayerTeam.formatNameForTeam(team, entry.ownerName()), skipLocalized),
+                    text(PlayerTeam.formatNameForTeam(team, entry.ownerName()), skipLocalized, language),
                     entry.formatValue(format),
                 )
             }
@@ -85,10 +86,12 @@ class ScoreboardTranslator(
         return Parsed(title, rows, language)
     }
 
-    private fun text(component: Component, skipLocalized: Boolean): Text {
+    private fun text(component: Component, skipLocalized: Boolean, language: String): Text {
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
-        return Text(component, segments, payload, !skipLocalized || LanguageKeys.hasForeignText(component))
+        val needsTranslation = (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
+            !ScriptSkip.shouldSkip(payload, language)
+        return Text(component, segments, payload, needsTranslation)
     }
 
     private fun draw(graphics: GuiGraphicsExtractor, parsed: Parsed, group: LineGroup) {

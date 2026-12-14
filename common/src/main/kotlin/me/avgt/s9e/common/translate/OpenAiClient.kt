@@ -30,12 +30,46 @@ class OpenAiClient {
         text: String,
         languageCode: String,
         reasoningEffort: String,
+    ): TranslationResult = request(
+        baseUrl,
+        apiKey,
+        model,
+        text,
+        reasoningEffort,
+        systemPrompt(LanguageNames.promptName(languageCode), languageCode),
+        wrapEdges = true,
+    )
+
+    fun translateSend(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        text: String,
+        languageCode: String,
+        reasoningEffort: String,
+    ): TranslationResult = request(
+        baseUrl,
+        apiKey,
+        model,
+        text,
+        reasoningEffort,
+        sendSystemPrompt(LanguageNames.promptName(languageCode)),
+        wrapEdges = false,
+    )
+
+    private fun request(
+        baseUrl: String,
+        apiKey: String,
+        model: String,
+        text: String,
+        reasoningEffort: String,
+        systemPrompt: String,
+        wrapEdges: Boolean,
     ): TranslationResult {
         if (baseUrl.isBlank()) return TranslationResult.Err(NekoText.of("neko-translator.error.api_base_empty"))
         if (model.isBlank()) return TranslationResult.Err(NekoText.of("neko-translator.error.model_empty"))
         if (apiKey.isBlank()) return TranslationResult.Err(NekoText.of("neko-translator.error.api_key_empty"))
 
-        val languageName = LanguageNames.promptName(languageCode)
         val payload = JsonObject()
         payload.addProperty("model", model)
         payload.addProperty("stream", false)
@@ -44,8 +78,8 @@ class OpenAiClient {
         payload.addProperty("reasoning_effort", reasoningEffort)
 
         val messages = JsonArray()
-        messages.add(message("system", systemPrompt(languageName, languageCode)))
-        messages.add(message("user", withEdgeFlags(text)))
+        messages.add(message("system", systemPrompt))
+        messages.add(message("user", if (wrapEdges) withEdgeFlags(text) else text))
         payload.add("messages", messages)
 
         val endpoint = chatEndpoint(baseUrl)
@@ -73,9 +107,8 @@ class OpenAiClient {
                 if (content.isNullOrBlank()) {
                     TranslationResult.Err(NekoText.of("neko-translator.error.empty_result"))
                 } else {
-                    val answer = stripEdgeFlags(content.trim())
+                    val answer = if (wrapEdges) stripEdgeFlags(content.trim()) else content.trim()
                     if (answer.startsWith(SKIP_TOKEN)) {
-                        // <|skip|>: return source
                         TranslationResult.Ok(text)
                     } else {
                         TranslationResult.Ok(answer)
@@ -257,12 +290,26 @@ class OpenAiClient {
         Output only the translation or the exact `$SKIP_TOKEN` token. Do not include explanations, comments, or additional text.
     """.trimIndent()
 
+    private fun sendSystemPrompt(languageName: String): String =
+        SEND_PROMPT
+            .replace("\$targetLanguage", languageName)
+            .replace("\$SKIP_FLAG", SKIP_TOKEN)
+
     companion object {
         /** translation_requests debug switch: console log */
         @Volatile
         var requestLogging: Boolean = false
 
         const val SKIP_TOKEN = "<|skip|>"
+
+        private const val SEND_PROMPT: String =
+            "Translate naturally into \$targetLanguage, as if chatting with other Minecraft players. " +
+                "Use casual, fluent, everyday language. " +
+                "Don't stick to the original sentence structure; prefer natural expressions that native speakers would actually use. " +
+                "Avoid literal translations and translation-like phrasing. " +
+                "Preserve the original meaning and tone without adding anything. " +
+                "Keep the style relaxed and informal, avoiding unnecessary capitalization and sentence-ending punctuation. " +
+                "If no translation is needed, return \$SKIP_FLAG."
 
         private const val START_FLAG = "⟦TRANSLATE⟧"
         private const val END_FLAG = "⟦END⟧"

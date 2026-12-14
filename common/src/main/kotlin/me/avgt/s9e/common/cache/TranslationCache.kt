@@ -8,7 +8,6 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import me.avgt.s9e.common.log.NekoLog
 
-/** Key = hash(language + NUL + text) */
 class TranslationCache(private val path: Path) {
     private val entries = object : LinkedHashMap<String, String>(512, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {
@@ -85,9 +84,14 @@ class TranslationCache(private val path: Path) {
     companion object {
         private const val MAX_ENTRIES = 4000
 
-        fun key(text: String, language: String): String {
+        fun key(text: String, language: String, scope: String = ""): String {
             val digest = MessageDigest.getInstance("SHA-256")
-            val bytes = digest.digest((language.lowercase() + "\u0000" + text).toByteArray(Charsets.UTF_8))
+            val material = if (scope.isEmpty()) {
+                language.lowercase() + "\u0000" + text
+            } else {
+                scope + "\u0000" + language.lowercase() + "\u0000" + text
+            }
+            val bytes = digest.digest(material.toByteArray(Charsets.UTF_8))
             val builder = StringBuilder(32)
             for (i in 0 until 16) {
                 val value = bytes[i].toInt() and 0xFF

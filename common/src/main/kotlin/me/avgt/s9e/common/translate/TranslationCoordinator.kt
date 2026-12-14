@@ -50,6 +50,13 @@ class TranslationCoordinator(
         return promise
     }
 
+    /** Local API only; no peer fallback */
+    fun requestForSend(text: String): CompletableFuture<TranslationResult> {
+        val language = config.sendLanguage(autoLanguage())
+        val key = TranslationCache.key(text, language, SEND_SCOPE)
+        return localJob(key, text, language, "send", Mode.SEND)
+    }
+
     /** Peer request; local API only, so chains can't loop */
     fun provideForPeer(text: String, language: String): CompletableFuture<TranslationResult> {
         return localJob(TranslationCache.key(text, language), text, language, "serve")
@@ -58,6 +65,11 @@ class TranslationCoordinator(
     /** Clear cached failure; [language] defaults to current target */
     fun forgetFailure(text: String, language: String = config.language(autoLanguage())) {
         failures.remove(TranslationCache.key(text, language))
+    }
+
+    fun forgetFailureForSend(text: String) {
+        val language = config.sendLanguage(autoLanguage())
+        failures.remove(TranslationCache.key(text, language, SEND_SCOPE))
     }
 
     fun clearFailures() {
@@ -99,6 +111,7 @@ class TranslationCoordinator(
         text: String,
         language: String,
         kind: String = "api",
+        mode: Mode = Mode.NORMAL,
     ): CompletableFuture<TranslationResult> {
         cache.get(key)?.let { return CompletableFuture.completedFuture(TranslationResult.Ok(it)) }
 
@@ -119,7 +132,24 @@ class TranslationCoordinator(
         executor.execute {
             job.start()
             val result = try {
-                http.translate(config.apiBaseUrl, config.apiKey, config.model, text, language, config.reasoningEffort)
+                when (mode) {
+                    Mode.NORMAL -> http.translate(
+                        config.apiBaseUrl,
+                        config.apiKey,
+                        config.model,
+                        text,
+                        language,
+                        config.reasoningEffort,
+                    )
+                    Mode.SEND -> http.translateSend(
+                        config.apiBaseUrl,
+                        config.apiKey,
+                        config.model,
+                        text,
+                        language,
+                        config.sendReasoningEffort,
+                    )
+                }
             } catch (t: Throwable) {
                 NekoLog.warn("Translation request crashed: ${t.javaClass.simpleName}: ${t.message}")
                 TranslationResult.Err(NekoText.of("neko-translator.error.request_plain"))
@@ -145,7 +175,10 @@ class TranslationCoordinator(
 
     private data class Failure(val expiresAt: Long, val message: NekoText)
 
+    private enum class Mode { NORMAL, SEND }
+
     companion object {
         private const val FAILURE_TTL_MILLIS = 10_000L
+        private const val SEND_SCOPE = "send"
     }
 }

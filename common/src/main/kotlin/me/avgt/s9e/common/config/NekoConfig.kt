@@ -67,9 +67,15 @@ class NekoConfig {
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
 
+    @Volatile
+    var sendLanguage: String = AUTO_LANGUAGE
+
     /** [REASONING_LEVELS] entry; sent as reasoning_effort */
     @Volatile
     var reasoningEffort: String = "none"
+
+    @Volatile
+    var sendReasoningEffort: String = "low"
 
     val allowed: LinkedHashMap<UUID, String> = LinkedHashMap()
 
@@ -92,6 +98,9 @@ class NekoConfig {
     fun language(autoLanguage: String): String =
         if (targetLanguage == AUTO_LANGUAGE) autoLanguage else targetLanguage
 
+    fun sendLanguage(autoLanguage: String): String =
+        if (sendLanguage == AUTO_LANGUAGE) autoLanguage else sendLanguage
+
     fun toJson(): JsonObject {
         val root = JsonObject()
         root.addProperty("version", 1)
@@ -112,7 +121,9 @@ class NekoConfig {
         root.addProperty("fontFallback", fontFallback)
         root.addProperty("typewriterCompat", typewriterCompat)
         root.addProperty("targetLanguage", targetLanguage)
+        root.addProperty("sendLanguage", sendLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
+        root.addProperty("sendReasoningEffort", sendReasoningEffort)
         root.add("allowed", playersToJson(allowed))
         root.add("linked", playersToJson(linked))
         root.add("filters", filtersToJson(filters))
@@ -137,7 +148,9 @@ class NekoConfig {
         fontFallback = root.bool("fontFallback", true)
         typewriterCompat = root.bool("typewriterCompat", false)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
+        sendLanguage = root.string("sendLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
+        sendReasoningEffort = root.string("sendReasoningEffort", "low")
         // legacy "off"
         if (reasoningEffort == "off") reasoningEffort = "none"
         playersFromJson(root.getAsJsonArray("allowed"), allowed)

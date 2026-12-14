@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Checkbox
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
@@ -27,6 +28,8 @@ class ConfigScreen(
     private lateinit var languageButton: Button
     private lateinit var thinkingButton: Button
 
+    private val cycleButtons = LinkedHashMap<Button, () -> Unit>()
+
     private var panelLeft = 0
     private var panelTop = 0
     private var panelWidth = 320
@@ -36,6 +39,7 @@ class ConfigScreen(
         panelWidth = minOf(324, width - 8)
         panelLeft = (width - panelWidth) / 2
         panelTop = maxOf(2, (height - PANEL_HEIGHT) / 2)
+        cycleButtons.clear()
 
         val left = panelLeft + 12
         val contentWidth = panelWidth - 24
@@ -52,6 +56,20 @@ class ConfigScreen(
                 .bounds(left, panelTop + 256, contentWidth, 18)
                 .build()
         )
+    }
+
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (event.button() == 1) {
+            val cycle = cycleButtons.entries.firstOrNull { (button, _) ->
+                button.active && button.visible && button.isMouseOver(event.x, event.y)
+            }
+            if (cycle != null) {
+                cycle.key.playDownSound(minecraft.soundManager)
+                cycle.value()
+                return true
+            }
+        }
+        return super.mouseClicked(event, doubleClick)
     }
 
     /** Current tab stays disabled */
@@ -116,12 +134,11 @@ class ConfigScreen(
         )
 
         thinkingButton = addRenderableWidget(
-            Button.builder(thinkingLabel(), Button.OnPress {
-                config.reasoningEffort = nextThinkingLevel(config.reasoningEffort)
-                thinkingButton.message = thinkingLabel()
-                Neko.saveConfig()
-            }).bounds(left, panelTop + FIELD_THINKING, contentWidth, 18).build()
+            Button.builder(thinkingLabel(), Button.OnPress { cycleThinking(1) })
+                .bounds(left, panelTop + FIELD_THINKING, contentWidth, 18)
+                .build()
         )
+        cycleButtons[thinkingButton] = { cycleThinking(-1) }
     }
 
     private fun featuresTab(left: Int, contentWidth: Int) {
@@ -146,12 +163,11 @@ class ConfigScreen(
         )
 
         languageButton = addRenderableWidget(
-            Button.builder(languageLabel(), Button.OnPress {
-                config.targetLanguage = LanguageNames.next(config.targetLanguage)
-                languageButton.message = languageLabel()
-                Neko.saveConfig()
-            }).bounds(left + masterWidth + 4, panelTop + 20, contentWidth - masterWidth - 4, 18).build()
+            Button.builder(languageLabel(), Button.OnPress { cycleLanguage(1) })
+                .bounds(left + masterWidth + 4, panelTop + 20, contentWidth - masterWidth - 4, 18)
+                .build()
         )
+        cycleButtons[languageButton] = { cycleLanguage(-1) }
 
         addRenderableWidget(
             Checkbox.builder(Component.translatable("neko-translator.config.allow_others"), font)
@@ -347,9 +363,18 @@ class ConfigScreen(
         Component.literal(Neko.config.reasoningEffort),
     )
 
-    private fun nextThinkingLevel(current: String): String {
+    private fun cycleThinking(step: Int) {
         val levels = NekoConfig.REASONING_LEVELS
-        return levels[(levels.indexOf(current) + 1) % levels.size]
+        Neko.config.reasoningEffort = levels[(levels.indexOf(Neko.config.reasoningEffort) + step).mod(levels.size)]
+        thinkingButton.message = thinkingLabel()
+        Neko.saveConfig()
+    }
+
+    private fun cycleLanguage(step: Int) {
+        val current = Neko.config.targetLanguage
+        Neko.config.targetLanguage = if (step > 0) LanguageNames.next(current) else LanguageNames.previous(current)
+        languageButton.message = languageLabel()
+        Neko.saveConfig()
     }
 
     companion object {

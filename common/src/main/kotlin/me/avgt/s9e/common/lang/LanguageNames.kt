@@ -66,4 +66,9 @@ object LanguageNames {
         val index = CHOICES.indexOf(current)
         return CHOICES[(index + 1).mod(CHOICES.size)]
     }
+
+    fun previous(current: String): String {
+        val index = CHOICES.indexOf(current)
+        return CHOICES[(index - 1).mod(CHOICES.size)]
+    }
 }

@@ -21,6 +21,7 @@
 		"DebugScreenEntryListMixin",
 		"DialogScreenMixin",
 		"EntityRendererMixin",
+		"FontMixin",
 		"HoverTooltipMixin",
 		"HudMixin",
 		"HudTextMixin",

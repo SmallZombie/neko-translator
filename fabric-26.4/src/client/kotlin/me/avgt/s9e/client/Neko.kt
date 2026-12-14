@@ -27,11 +27,14 @@ import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 
-/** Process-wide client state: settings, cache, HTTP, peers, translators. */
 object Neko {
     private var initialized = false
 
-    /** False until [init] finished; mixin callbacks can fire during startup. */
+    /** False until config loads; glyph fallback may ask earlier */
+    @Volatile
+    private var configLoaded = false
+
+    /** False until [init] finishes; mixins fire during startup */
     val ready: Boolean
         get() = initialized
             && this::items.isInitialized
@@ -98,6 +101,7 @@ object Neko {
         cachePath = directory.resolve("neko-translator-cache.json")
 
         config = NekoConfig.load(configPath)
+        configLoaded = true
         cache = TranslationCache(cachePath)
         cache.load()
         http = OpenAiClient()
@@ -117,7 +121,7 @@ object Neko {
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }
 
-    /** Drops in-memory state after a cache clear; chat keeps its [T] markers. */
+    /** Reset in-memory state after cache clear; chat keeps [T] */
     fun resetTranslators() {
         if (!initialized) return
         createTranslators()
@@ -137,6 +141,9 @@ object Neko {
     }
 
     fun language(): String = config.language(clientLanguage())
+
+    val fontFallback: Boolean
+        get() = configLoaded && config.fontFallback
 
     private fun clientLanguage(): String = Minecraft.getInstance().options.languageCode.lowercase()
 

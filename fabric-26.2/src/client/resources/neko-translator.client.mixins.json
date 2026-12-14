@@ -18,6 +18,7 @@
 		"CycleButtonAccess",
 		"DialogScreenMixin",
 		"EntityRendererMixin",
+		"FontMixin",
 		"HoverTooltipMixin",
 		"HudMixin",
 		"HudTextMixin",

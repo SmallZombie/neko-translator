@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
-/** `/t config` page; compact 320x280 panel with one tab button per page beside it. */
 class ConfigScreen(
     private var tab: Tab = Tab.FEATURES,
 ) : Screen(Component.translatable("neko-translator.config.title")) {
@@ -55,7 +54,7 @@ class ConfigScreen(
         )
     }
 
-    /** Tab column left of the panel; the current one stays disabled. */
+    /** Current tab stays disabled */
     private fun tabButtons() {
         val x = maxOf(2, panelLeft - TAB_GAP - TAB_WIDTH)
         var y = panelTop + TAB_TOP
@@ -97,7 +96,7 @@ class ConfigScreen(
         apiKeyBox.setMaxLength(1000)
         apiKeyBox.setHint(Component.literal("sk-..."))
         apiKeyBox.value = config.apiKey
-        // one star per char keeps the drawn width and the cursor math equal to the value
+        // one star per char keeps rendered width and cursor math equal
         apiKeyBox.addFormatter { text, _ ->
             if (apiKeyBox.isFocused) null
             else FormattedCharSequence.forward("*".repeat(text.length), Style.EMPTY)
@@ -130,7 +129,6 @@ class ConfigScreen(
         val half = contentWidth / 2
         val right = left + half
 
-        // master switch left, target language right; the switch takes only the label width
         val masterLabel = Component.translatable("neko-translator.config.enabled")
         val masterWidth = minOf(half - 4, font.width(masterLabel) + 26)
 
@@ -233,6 +231,15 @@ class ConfigScreen(
                 .maxWidth(half)
                 .selected(config.translateAdvancements)
                 .onValueChange { _, value -> config.translateAdvancements = value; Neko.saveConfig() }
+                .build()
+        )
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.font_fallback"), font)
+                .pos(left, panelTop + FONT_ROW)
+                .maxWidth(contentWidth)
+                .selected(config.fontFallback)
+                .onValueChange { _, value -> config.fontFallback = value; Neko.saveConfig() }
                 .build()
         )
     }
@@ -344,11 +351,12 @@ class ConfigScreen(
         private const val TAB_SPACING = 4
         private const val TAB_TOP = 20
 
-        // model page rows; the labels are drawn above them, so they follow these values
         private const val FIELD_API_BASE = 30
         private const val FIELD_API_KEY = 63
         private const val FIELD_MODEL = 96
         private const val FIELD_THINKING = 117
         private const val LABEL_OFFSET = 10
+
+        private const val FONT_ROW = 146
     }
 }

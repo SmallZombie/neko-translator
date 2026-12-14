@@ -18,6 +18,7 @@
   "neko-translator.config.translate_hovers": "Translate tooltips",
   "neko-translator.config.translate_advancements": "Translate advancements",
   "neko-translator.config.script_skip": "Use Unicode range exclusion (experimental)",
+  "neko-translator.config.font_fallback": "Font fallback for missing glyphs (experimental)",
   "neko-translator.config.script_skip.unsupported": "Target language not supported",
   "neko-translator.config.filter.search": "Filter rules",
   "neko-translator.config.filter.hint": "Search or add rules",

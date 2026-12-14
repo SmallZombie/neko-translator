@@ -18,6 +18,7 @@
   "neko-translator.config.translate_hovers": "翻译悬浮提示",
   "neko-translator.config.translate_advancements": "翻译进度",
   "neko-translator.config.script_skip": "使用Unicode范围剔除(实验性)",
+  "neko-translator.config.font_fallback": "回退缺失字体(实验性)",
   "neko-translator.config.script_skip.unsupported": "不支持当前目标语言",
   "neko-translator.config.filter.search": "过滤规则",
   "neko-translator.config.filter.hint": "搜索或添加规则",

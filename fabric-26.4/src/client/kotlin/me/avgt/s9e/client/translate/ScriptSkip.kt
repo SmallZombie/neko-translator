@@ -4,12 +4,8 @@ import me.avgt.s9e.client.Neko
 import me.avgt.s9e.client.chat.StyledText
 
 /**
- * Experimental: skips a request when the text already is in the target language.
- *
- * The ranges decide whether the text uses the language's writing system at all,
- * the exclusive character sets decide which variant it is (simplified vs
- * traditional Chinese, Russian vs its Cyrillic neighbours). Character sets are
- * derived from OpenCC (Apache-2.0).
+ * Skip text already in the target language: ranges check the script, exclusive sets the variant.
+ * Character sets derived from OpenCC (Apache-2.0).
  */
 object ScriptSkip {
     private class Spec(
@@ -18,13 +14,12 @@ object ScriptSkip {
         val forbidden: Set<Char> = emptySet(),
     )
 
-    // CJK extensions are left out: they need surrogate pairs and never show up in game text
+    // CJK extensions need surrogates and never appear in game text
     private val HAN = listOf(0x3400..0x4DBF, 0x4E00..0x9FFF, 0xF900..0xFAFF)
     private val KANA = listOf(0x3040..0x30FF, 0x31F0..0x31FF, 0xFF66..0xFF9D)
     private val HANGUL = listOf(0xAC00..0xD7A3, 0x1100..0x11FF, 0x3131..0x318E)
     private val CYRILLIC = listOf(0x0400..0x04FF)
 
-    /** 3131 characters that only exist in traditional Chinese. */
     private val TRADITIONAL_ONLY: Set<Char> = (
         "㑯㑳㑶㓨㗲㘚㜄㜏㜢㠏㠣㥮㩜㩳㩵㺏䁪䁻䃮䊷䋙䋚䋹䋻䍦䎱䓣䙡䜀䝼䡵䥇䥑䥕䥱䦛䦟䧢䮄䯀䰾䱷䱽䲁䲘䴉丟並亂亙亞佇佈佔併來侖侶侷俁係俔俠俥俬倀倆倈倉個們倖倫倲偉偑側偵偽傌傑傖傘備傢傭傯傳傴債傷傾僂僅僉僑" +
         "僕僞僤僥僨僱價儀儁儂億儈儉儎儐儔儕儘償優儲儷儸儺儻儼兇兌兒兗內兩冊冑冪凈凍凜凱別刪剄則剎剗剛剝剮剴創剷劃劇劉劊劌劍劏劑劚勁動務勛勝勞勢勣勩勱勳勵勸勻匭匯匱區協卹卻卽厙厠厤厭厲厴參叄叢吳吶呂咼員" +
@@ -61,7 +56,6 @@ object ScriptSkip {
         "麗麥麩麪麫麬麯麳麴麵麼黃黌點黨黲黴黶黷黽黿鼂鼉鼕鼴齊齋齎齏齒齔齕齗齘齙齜齟齠齡齣齦齧齪齬齮齯齲齶齷齼龍龎龐龑龔龕龜鿁鿓"
     ).toSet()
 
-    /** 2660 characters that only exist in simplified Chinese. */
     private val SIMPLIFIED_ONLY: Set<Char> = (
         "㐷㐽㑇㑈㑔㑩㓆㓥㓰㔉㖊㖞㘎㚯㛀㛟㛠㛣㛤㛿㟆㟜㟥㡎㤘㤽㥪㧏㧐㧑㧟㧰㨫㭎㭏㭣㭤㭴㱩㱮㲿㳔㳕㳠㳡㳢㳽㴋㶉㶶㶽㺍㻅㻏㻘䀥䁖䂵䃅䅉䅟䅪䇲䉤䌶䌷䌸䌹䌺䌻䌼䌽䌾䌿䍀䍁䍠䎬䏝䑽䓓䓕䓖䓨䗖䘛䘞䙊䙌䙓䜣䜤䜥䜧䜩䝙" +
         "䞌䞍䞎䞐䟢䢀䢁䢂䥺䥽䥾䥿䦀䦁䦂䦃䦅䦆䦶䦷䩄䭪䯃䯄䯅䲝䲞䲟䲠䲡䲢䲣䴓䴔䴕䴖䴗䴘䴙䶮与专业丛东丝丢两严丧个临为丽举义乌乐乔习乡书买乱争亏亚产亩亲亵亸亿仅从仑仓仪们众优会伛伞伟传伡伣伤伥伦伧伪伫体佥" +
@@ -96,7 +90,7 @@ object ScriptSkip {
     private val RU_NEIGHBOURS: Set<Char> = "іїєґўјљњћђџѓќѕ".toSet()
 
     private val SPECS: Map<String, Spec> = mapOf(
-        // what a simplified reader sees: traditional-only characters mean it is not translated yet
+        // traditional-only chars mean not yet translated
         "zh_cn" to Spec(HAN, forbidden = TRADITIONAL_ONLY),
         "zh_tw" to Spec(HAN, forbidden = SIMPLIFIED_ONLY),
         "zh_hk" to Spec(HAN, forbidden = SIMPLIFIED_ONLY),
@@ -107,10 +101,9 @@ object ScriptSkip {
         "ru_ru" to Spec(CYRILLIC, forbidden = RU_NEIGHBOURS),
     )
 
-    /** False when [language] has no table, so the setting cannot do anything. */
+    /** false: language has no table */
     fun supports(language: String): Boolean = SPECS.containsKey(language)
 
-    /** True when [text] is already in [language] and no request is needed. */
     fun shouldSkip(text: String, language: String): Boolean {
         if (!Neko.config.scriptSkip) return false
         val spec = SPECS[language] ?: return false

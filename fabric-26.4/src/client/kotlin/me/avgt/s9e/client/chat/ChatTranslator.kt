@@ -25,7 +25,6 @@ import net.minecraft.nbt.StringTag
 import net.minecraft.nbt.Tag
 import net.minecraft.resources.Identifier
 
-/** Tracks chat lines, appends [T], swaps original and translation. */
 class ChatTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -134,7 +133,6 @@ class ChatTranslator(
             }
 
             State.IDLE -> start(entry)
-            // click during translation does nothing
             State.TRANSLATING -> Unit
         }
     }
@@ -199,13 +197,12 @@ class ChatTranslator(
         messages[index] = replacement
         entry.gui = replacement
 
-        // re-splitting counts rebuilt lines as new arrivals while scrolled up; keep the scroll position around it
+        // rebuild counts lines as new arrivals when scrolled up; preserve scroll
         val scroll = access.nekoChatScrollbarPos()
         val unseen = access.nekoNewMessageSinceScroll()
         access.nekoRefresh()
         access.nekoSetChatScrollbarPos(scroll)
         access.nekoSetNewMessageSinceScroll(unseen)
-        // clamp like a normal scroll
         chat.scrollChat(0)
     }
 
@@ -237,7 +234,6 @@ class ChatTranslator(
     }
 
     private fun marker(entry: Entry): Component {
-        // colour = what is on screen: grey original, blue filtered, green translation
         val color = when (entry.state) {
             State.IDLE -> if (entry.filtered) ChatFormatting.BLUE else ChatFormatting.GRAY
             State.TRANSLATING -> ChatFormatting.YELLOW

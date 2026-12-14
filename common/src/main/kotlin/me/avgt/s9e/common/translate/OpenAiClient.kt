@@ -16,7 +16,7 @@ import me.avgt.s9e.common.lang.LanguageNames
 import me.avgt.s9e.common.log.NekoLog
 import me.avgt.s9e.common.text.NekoText
 
-/** Minimal OpenAI-compatible client; local only. */
+/** OpenAI-compatible client; local only */
 class OpenAiClient {
     private val http: HttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(10))
@@ -40,7 +40,7 @@ class OpenAiClient {
         payload.addProperty("model", model)
         payload.addProperty("stream", false)
         payload.addProperty("temperature", 0.2)
-        // always sent, else the server picks its own default
+        // always send; server default otherwise
         payload.addProperty("reasoning_effort", reasoningEffort)
 
         val messages = JsonArray()
@@ -75,7 +75,7 @@ class OpenAiClient {
                 } else {
                     val answer = stripEdgeFlags(content.trim())
                     if (answer.startsWith(SKIP_TOKEN)) {
-                        // already in the target language: return the source
+                        // <|skip|>: return source
                         TranslationResult.Ok(text)
                     } else {
                         TranslationResult.Ok(answer)
@@ -217,7 +217,7 @@ class OpenAiClient {
                 }
             }
         } catch (ignored: Throwable) {
-            // fall through to the raw body
+            // non-JSON: raw body
         }
         return body.trim().take(200)
     }
@@ -258,7 +258,7 @@ class OpenAiClient {
     """.trimIndent()
 
     companion object {
-        /** `translation_requests` switch: logs requests and responses to the console. */
+        /** translation_requests debug switch: console log */
         @Volatile
         var requestLogging: Boolean = false
 

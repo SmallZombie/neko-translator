@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Translated advancement tooltip; title and description have separate draw calls. */
+/** Title and description have separate draw calls */
 @Mixin(AdvancementWidget.class)
 public abstract class AdvancementWidgetMixin {
 	@Shadow @Final private DisplayInfo display;

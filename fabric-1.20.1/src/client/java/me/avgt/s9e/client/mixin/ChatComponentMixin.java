@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Appends the [T] marker before the message is stored; only the 3-arg overload. */
+/** Append [T] before storing; 3-arg overload only */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	private static final String ADD_MESSAGE =

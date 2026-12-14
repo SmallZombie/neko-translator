@@ -12,7 +12,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Display
 
-/** Text display (hologram) translation, driven by the render pass. */
 class DisplayTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -34,7 +33,7 @@ class DisplayTranslator(
             size > MAX_GROUPS
     }
 
-    /** Translated layout, or the vanilla one while untranslated. */
+    /** Vanilla layout until translated */
     fun info(
         entity: Display.TextDisplay,
         splitter: Display.TextDisplay.LineSplitter,
@@ -53,7 +52,7 @@ class DisplayTranslator(
         return info
     }
 
-    /** Parsed per display, started when first drawn close enough. */
+    /** Parsed per display; starts when first drawn in range */
     private fun entryOf(entity: Display.TextDisplay): Entry? {
         val source = entity.textRenderState() ?: return null
 
@@ -112,10 +111,10 @@ class DisplayTranslator(
     }
 
     private companion object {
-        /** 10 px at the renderer's 0.025 scale. */
+        /** 10 px at 0.025 render scale */
         const val GLYPH_HEIGHT = 0.25f
 
-        /** Draw distance in glyph heights (20 blocks at scale 1). */
+        /** Glyph heights (20 blocks at scale 1) */
         const val RANGE_FACTOR = 80.0f
 
         const val DEFAULT_LINE_WIDTH = 200

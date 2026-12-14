@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.chunk.LevelChunk
 
-/** Debug screen entries; the `translation_requests` status is the traffic log switch. */
+/** translation_requests entry toggles traffic log */
 object NekoDebugEntries {
     private val QUEUE = Identifier.fromNamespaceAndPath("neko-translator", "translation_queue")
     private val REQUESTS = Identifier.fromNamespaceAndPath("neko-translator", "translation_requests")

@@ -13,7 +13,6 @@ import net.minecraft.world.entity.decoration.ItemFrame
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.phys.EntityHitResult
 
-/** Aimed entity name tag; one tag is one unit. */
 class EntityNameTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -79,7 +78,7 @@ class EntityNameTranslator(
         dwell = 0
     }
 
-    /** Aimed entity; player names and item frames are skipped. */
+    /** Aimed entity; player names and item frames skipped */
     private fun aimedEntity(minecraft: Minecraft): Entity? {
         val entity = (minecraft.hitResult as? EntityHitResult)?.entity ?: return null
         return if (entity is ItemFrame || entity is Player) null else entity
@@ -105,7 +104,6 @@ class EntityNameTranslator(
         val text = if (translated == null) {
             component
         } else {
-            // markers lost: plain text
             StyledText.rebuild(translated, unit.segments) ?: Component.literal(StyledText.stripMarkers(translated))
         }
 

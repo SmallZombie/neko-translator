@@ -44,7 +44,7 @@ object NekoTranslatorClient : ClientModInitializer {
 
     private lateinit var translateAdvancementKey: KeyMapping
 
-    // key only works with a screen open; repeat and release tracked by hand
+    // vanilla only handles keys with a screen open; track repeat/release manually
     private var itemKeyScreen: Screen? = null
     private var itemKeyDown = false
     private var advancementKeyDown = false
@@ -106,7 +106,6 @@ object NekoTranslatorClient : ClientModInitializer {
             Neko.signs.tick()
             Neko.names.tick()
 
-            // screens eat keys, so the sign/entity keys cannot collide with the item key
             if (translateSignKey.consumeClick()) Neko.signs.toggleAimed()
             if (translateEntityNameKey.consumeClick()) Neko.names.toggleAimed()
             if (copySignKey.consumeClick()) Neko.signs.copyAimed()
@@ -150,7 +149,7 @@ object NekoTranslatorClient : ClientModInitializer {
     fun entityName(component: Component): Component =
         if (Neko.ready) Neko.names.nameTag(component) else component
 
-    /** true: the mod drew the sidebar, vanilla must skip its own pass. */
+    /** true: mod drew it; vanilla skips */
     @JvmStatic
     fun scoreboard(graphics: GuiGraphics, objective: Objective): Boolean =
         Neko.ready && Neko.scoreboards.display(graphics, objective)
@@ -176,7 +175,6 @@ object NekoTranslatorClient : ClientModInitializer {
     ): Display.TextDisplay.CachedInfo =
         if (Neko.ready) Neko.displays.info(entity, splitter) else entity.cacheDisplay(splitter)
 
-    /** true: key consumed. */
     @JvmStatic
     fun onItemKeyPress(screen: Screen, event: KeyEvent): Boolean {
         if (!Neko.ready) return false
@@ -187,7 +185,7 @@ object NekoTranslatorClient : ClientModInitializer {
 
         if (screen !is AbstractContainerScreen<*>) return false
         if (!translateItemKey.matches(event)) return false
-        // holding the key must not toggle on every auto-repeat
+        // ignore key auto-repeat
         if (itemKeyDown) return true
 
         val focused = screen.focused
@@ -203,15 +201,13 @@ object NekoTranslatorClient : ClientModInitializer {
         if (translateItemKey.matches(event)) itemKeyDown = false
     }
 
-    // --- advancement screen ------------------------------------------------------------
 
-    /** true: key consumed. */
     @JvmStatic
     fun onAdvancementKeyPress(screen: Screen, event: KeyEvent): Boolean {
         if (!Neko.ready) return false
         if (screen !is AdvancementsScreen) return false
         if (!translateAdvancementKey.matches(event)) return false
-        // holding the key must not switch on every auto-repeat
+        // ignore key auto-repeat
         if (advancementKeyDown) return true
 
         advancementKeyDown = true
@@ -262,7 +258,6 @@ object NekoTranslatorClient : ClientModInitializer {
         Neko.chat.onClick(id)
     }
 
-    // --- book screen -------------------------------------------------------------------
 
     @JvmStatic
     fun bookVisible(): Boolean = Neko.books.visible()
@@ -286,7 +281,6 @@ object NekoTranslatorClient : ClientModInitializer {
     @JvmStatic
     fun bookColor(screen: BookViewScreen): Int = Neko.books.markerColor(screen)
 
-    // --- dialog screen -----------------------------------------------------------------
 
     @JvmStatic
     fun dialogVisible(): Boolean = Neko.ready && Neko.dialogs.visible()

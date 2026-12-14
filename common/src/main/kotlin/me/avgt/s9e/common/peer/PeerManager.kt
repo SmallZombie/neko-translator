@@ -15,7 +15,7 @@ import me.avgt.s9e.common.text.NekoText
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import me.avgt.s9e.common.translate.TranslationResult
 
-/** Peer layer: allow/link lists and the request/response protocol over the relay. */
+/** allow/link lists + request protocol over relay */
 class PeerManager(
     private val config: NekoConfig,
     private val transport: PeerTransport,
@@ -148,7 +148,7 @@ class PeerManager(
             when (result) {
                 is TranslationResult.Ok -> reply(from, token, ok = true, text = result.text, denied = false)
                 is TranslationResult.Err -> {
-                    // reason reported locally; the requester only sees "failed"
+                    // reason stays local; peer sees "failed" only
                     onLocalError(NekoText.of("neko-translator.error.serve", nameOf(from), result.message))
                     reply(from, token, ok = false, text = null, denied = false)
                 }

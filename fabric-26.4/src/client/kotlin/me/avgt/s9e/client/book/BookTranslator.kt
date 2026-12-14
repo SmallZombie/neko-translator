@@ -15,7 +15,6 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.network.chat.Component
 
-/** Translation state of open book screens; only the shown page. */
 class BookTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -33,10 +32,10 @@ class BookTranslator(
         var showingOriginal: Boolean = false
         var filtered: Boolean = false
 
-        /** Bumped on visible changes; the screen re-splits the page. */
+        /** Bumped on visible change; screen re-splits the page */
         var version: Int = 0
 
-        /** Bumped on page change; stale answers dropped. */
+        /** Bumped on page change; drops stale answers */
         var generation: Int = 0
     }
 
@@ -51,7 +50,7 @@ class BookTranslator(
     private fun skipped(screen: BookViewScreen): Boolean =
         ScriptSkip.shouldSkip(session(screen).payload, language())
 
-    /** Per-frame: a new page resets the state and starts auto translation. */
+    /** New page: reset state, auto-translate */
     fun onFrame(screen: BookViewScreen, page: Int, original: Component) {
         val session = session(screen)
         val plain = original.string
@@ -92,12 +91,10 @@ class BookTranslator(
                 coordinator.forgetFailure(session.payload)
                 start(screen, session)
             }
-            // click during translation does nothing
             State.TRANSLATING -> Unit
         }
     }
 
-    /** [T] colour; matches chat. */
     fun markerColor(screen: BookViewScreen): Int {
         val session = session(screen)
         return when (session.state) {
@@ -125,7 +122,7 @@ class BookTranslator(
 
         coordinator.requestForChat(session.payload).whenComplete { result, error ->
             Minecraft.getInstance().execute {
-                // page may have turned or book closed while the model worked
+                // page may have turned or book closed during the request
                 if (session.generation != generation) return@execute
                 if (Minecraft.getInstance().gui.screen() !== screen) return@execute
 

@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Swaps the drawn layout for the translation; entity text untouched. */
+/** Swap drawn layout only; entity text untouched */
 @Mixin(DisplayRenderer.TextDisplayRenderer.class)
 public abstract class TextDisplayRendererMixin {
 	@Redirect(

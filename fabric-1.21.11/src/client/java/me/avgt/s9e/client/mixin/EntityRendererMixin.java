@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Name tag translation; only the current frame's component is replaced. */
+/** Swap only this frame's component */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
 	@Inject(method = "getNameTag", at = @At("RETURN"), cancellable = true)

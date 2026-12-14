@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 
-/** Hover text translation while the tooltip is shown. */
 class HoverTextTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -24,7 +23,7 @@ class HoverTextTranslator(
 
     private var shownAt: Long = 0
 
-    /** Style with translated hover text + [T], or [style] when nothing to translate. */
+    /** Unchanged style when nothing to translate */
     fun style(style: Style): Style {
         if (!config.enabled || !config.translateHovers) return style
 
@@ -42,7 +41,6 @@ class HoverTextTranslator(
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
             LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
         }
-        // same for hover text
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - shownAt > HOVER_GAP) {
             entry.toggle(coordinator)
@@ -55,7 +53,6 @@ class HoverTextTranslator(
         val body = if (translated == null) {
             hovered
         } else {
-            // markers lost: plain text
             StyledText.rebuild(translated, segments)
                 ?: Component.literal(StyledText.stripMarkers(translated))
         }

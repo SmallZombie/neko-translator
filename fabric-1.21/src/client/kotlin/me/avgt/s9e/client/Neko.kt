@@ -26,11 +26,10 @@ import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 
-/** Process-wide client state: settings, cache, HTTP, peers, translators. */
 object Neko {
     private var initialized = false
 
-    /** False until [init] finished; mixin callbacks can fire during startup. */
+    /** False until [init] finishes; mixins fire during startup */
     val ready: Boolean
         get() = initialized
             && this::items.isInitialized
@@ -113,7 +112,7 @@ object Neko {
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")
     }
 
-    /** Drops in-memory state after a cache clear; chat keeps its [T] markers. */
+    /** Reset in-memory state after cache clear; chat keeps [T] */
     fun resetTranslators() {
         if (!initialized) return
         createTranslators()

@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Hotbar name + [T]; the width has to change for the re-centre. */
+/** Hotbar name + [T]; width change forces re-centre */
 @Mixin(Gui.class)
 public abstract class HudMixin {
 	@Shadow private ItemStack lastToolHighlight;

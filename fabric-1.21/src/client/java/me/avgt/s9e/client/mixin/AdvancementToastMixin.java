@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 
-/** Toast: translated advancement name + [T]. */
 @Mixin(AdvancementToast.class)
 public abstract class AdvancementToastMixin {
 	@ModifyArg(

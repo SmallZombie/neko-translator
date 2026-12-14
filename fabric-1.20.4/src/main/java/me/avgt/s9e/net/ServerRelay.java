@@ -7,11 +7,10 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
-/** Server side of the peer relay: route one payload, report the target unreachable. */
 public final class ServerRelay {
-	/** Target offline, self, or mod missing. */
+	/** Offline, self, or mod missing */
 	public static final int REASON_UNREACHABLE = 0;
-	/** Rejected by validation. */
+	/** Validation failed */
 	public static final int REASON_REJECTED = 1;
 
 	private ServerRelay() {
@@ -54,7 +53,7 @@ public final class ServerRelay {
 		}
 
 		if (!ServerPlayNetworking.canSend(target, RelayChannels.TO_CLIENT)) {
-			// target online but no channel (mod missing on their side)
+			// online but no channel (mod missing there)
 			fail(sender, token, REASON_UNREACHABLE);
 			return;
 		}

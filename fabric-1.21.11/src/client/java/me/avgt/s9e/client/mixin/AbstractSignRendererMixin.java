@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Sign render: translated lines + [T] on the last; each side is its own unit. */
 @Mixin(AbstractSignRenderer.class)
 public abstract class AbstractSignRendererMixin {
 	@Redirect(

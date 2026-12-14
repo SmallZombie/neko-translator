@@ -29,7 +29,7 @@ object NekoCommands {
                 .then(
                     ClientCommandManager.literal("config").executes { _ ->
                         NekoLog.info("/t config requested")
-                        // chat closes after a submitted command and saves the input as a draft; open next tick
+                        // submitted command closes chat; open the screen next tick
                         Minecraft.getInstance().setScreen(ConfigScreen())
                         NekoScreens.open { ConfigScreen() }
                         1
@@ -73,7 +73,7 @@ object NekoCommands {
         val raw = context.getArgument("targets", String::class.java)
 
         try {
-            // allow: cannot pick yourself; disallow: keep yourself to clean old configs
+            // allow excludes self; disallow keeps self to clean old configs
             val players = PlayerRefs.resolve(raw, allowSelf = !add, multiple = true)
 
             if (add) {

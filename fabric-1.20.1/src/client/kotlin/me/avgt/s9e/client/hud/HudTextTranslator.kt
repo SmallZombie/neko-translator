@@ -9,7 +9,6 @@ import me.avgt.s9e.common.config.NekoConfig
 import me.avgt.s9e.common.translate.TranslationCoordinator
 import net.minecraft.network.chat.Component
 
-/** Title, subtitle, action bar and boss bar translation. */
 class HudTextTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -24,14 +23,14 @@ class HudTextTranslator(
 
     private val visibleBossbars = ArrayList<LineGroup>()
 
-    /** Last time each unit was drawn; a pause between two draws means it is shown again. */
+    /** Last draw time; a pause means it's shown again */
     private val shownAt = WeakHashMap<LineGroup, Long>()
 
     fun title(component: Component): Component {
         val unit = unitOf(component, config.translateTitles) ?: return component
         val now = System.currentTimeMillis()
         val last = shownAt.put(unit.entry, now)
-        // shown again after a pause: retry a failed title
+        // shown again after a pause: retry failed title
         if (unit.entry.state == LineGroup.State.FAILED && last != null && now - last > RETRY_GAP) {
             unit.entry.toggle(coordinator)
         }
@@ -41,7 +40,7 @@ class HudTextTranslator(
 
     fun bossbar(component: Component): Component {
         val unit = unitOf(component, config.translateBossbar) ?: return component
-        // vanilla measures and draws the name separately; the same bar is reported twice per frame
+        // vanilla measures/draws the name separately; bar reported twice per frame
         if (visibleBossbars.lastOrNull() !== unit.entry) visibleBossbars.add(unit.entry)
         if (config.autoTranslate && unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
         return decorated(component, unit)
@@ -80,7 +79,6 @@ class HudTextTranslator(
         val text = if (translated == null) {
             component
         } else {
-            // markers lost: plain text
             StyledText.rebuild(translated, unit.segments) ?: Component.literal(StyledText.stripMarkers(translated))
         }
 

@@ -13,7 +13,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
-/** Advancement screen + toast; tooltip title and description share one state. */
+/** Tooltip title + description share one state */
 class AdvancementTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -48,7 +48,7 @@ class AdvancementTranslator(
         val entry = unit.entry
 
         if (config.autoTranslate) {
-            // failed tooltip retried when it was gone for a second
+            // retry a failed tooltip after 1s off-screen
             if (entry.state == LineGroup.State.FAILED && now - hoveredAt > RETRY_GAP) entry.toggle(coordinator)
             if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
         }
@@ -146,7 +146,6 @@ class AdvancementTranslator(
         val body = if (translated == null) {
             component
         } else {
-            // markers lost: plain text
             StyledText.rebuild(translated, if (index == 0) unit.title else unit.description)
                 ?: Component.literal(StyledText.stripMarkers(translated))
         }

@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Book screen: [T] button next to "Done", swaps the current page. */
 @Mixin(BookViewScreen.class)
 public abstract class BookViewScreenMixin {
 	@Unique private static final int NEKO_BUTTON_SIZE = 20;
@@ -50,7 +49,7 @@ public abstract class BookViewScreenMixin {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
 		NekoTranslatorClient.onBookFrame(screen, this.currentPage, this.bookAccess.getPage(this.currentPage));
 
-		// the button disappears on a page that is already in the target language
+		// hide on pages already in target language
 		if (this.neko$translateButton != null) {
 			this.neko$translateButton.setVisible(NekoTranslatorClient.bookVisible(screen));
 		}
@@ -68,7 +67,7 @@ public abstract class BookViewScreenMixin {
 		graphics.text(Minecraft.getInstance().font, Component.literal("T"), x, y, NekoTranslatorClient.bookColor(screen));
 	}
 
-	/** Forces vanilla to re-split the page after a state change. */
+	/** Re-split vanilla page after state change */
 	@Inject(method = "visitText", at = @At("HEAD"))
 	private void neko$invalidatePageCache(final ActiveTextCollector collector, final boolean clickableOnly, final CallbackInfo callbackInfo) {
 		int version = NekoTranslatorClient.bookVersion((BookViewScreen) (Object) this);

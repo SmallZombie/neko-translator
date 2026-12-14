@@ -17,7 +17,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
-/** `/t config` page; compact 320x280 panel with one tab button per page beside it. */
 class ConfigScreen(
     private var tab: Tab = Tab.FEATURES,
 ) : Screen(Component.translatable("neko-translator.config.title")) {
@@ -56,7 +55,7 @@ class ConfigScreen(
         )
     }
 
-    /** Tab column left of the panel; the current one stays disabled. */
+    /** Current tab stays disabled */
     private fun tabButtons() {
         val x = maxOf(2, panelLeft - TAB_GAP - TAB_WIDTH)
         var y = panelTop + TAB_TOP
@@ -98,7 +97,7 @@ class ConfigScreen(
         apiKeyBox.setMaxLength(1000)
         apiKeyBox.setHint(Component.literal("sk-..."))
         apiKeyBox.value = config.apiKey
-        // one star per char keeps the drawn width and the cursor math equal to the value
+        // one star per char keeps rendered width and cursor math equal
         apiKeyBox.setFormatter { text, _ ->
             if (apiKeyBox.isFocused) FormattedCharSequence.forward(text, Style.EMPTY)
             else FormattedCharSequence.forward("*".repeat(text.length), Style.EMPTY)
@@ -131,7 +130,6 @@ class ConfigScreen(
         val half = contentWidth / 2
         val right = left + half
 
-        // master switch left, target language right; the switch takes only the label width
         val masterLabel = Component.translatable("neko-translator.config.enabled")
         val masterWidth = minOf(half - 4, font.width(masterLabel) + 26)
 
@@ -195,7 +193,7 @@ class ConfigScreen(
         })
     }
 
-    /** 1.20.1 has no checkbox builder and no change callback. */
+    /** 1.20.1 has no checkbox builder/callback */
     private fun checkbox(x: Int, y: Int, label: Component, selected: Boolean, onChange: (Boolean) -> Unit): Checkbox =
         object : Checkbox(x, y, CHECKBOX_LABEL_OFFSET + font.width(label), 20, label, selected) {
             override fun onPress() {
@@ -311,7 +309,6 @@ class ConfigScreen(
         private const val TAB_SPACING = 4
         private const val TAB_TOP = 20
 
-        // model page rows; the labels are drawn above them, so they follow these values
         private const val FIELD_API_BASE = 30
         private const val FIELD_API_KEY = 63
         private const val FIELD_MODEL = 96

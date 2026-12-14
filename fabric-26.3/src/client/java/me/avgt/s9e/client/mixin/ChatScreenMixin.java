@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Marker clicks are consumed here instead of being sent to the server. */
+/** Consume marker clicks; never reaches the server */
 @Mixin(ChatScreen.class)
 public abstract class ChatScreenMixin {
 	@Inject(method = "handleComponentClicked", at = @At("HEAD"), cancellable = true)

@@ -18,7 +18,6 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style
 
-/** Tracks chat lines, appends [T], swaps original and translation. */
 class ChatTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -119,7 +118,6 @@ class ChatTranslator(
             }
 
             State.IDLE -> start(entry)
-            // click during translation does nothing
             State.TRANSLATING -> Unit
         }
     }
@@ -184,13 +182,12 @@ class ChatTranslator(
         messages[index] = replacement
         entry.gui = replacement
 
-        // re-splitting counts rebuilt lines as new arrivals while scrolled up; keep the scroll position around it
+        // rebuild counts lines as new arrivals when scrolled up; preserve scroll
         val scroll = access.nekoChatScrollbarPos()
         val unseen = access.nekoNewMessageSinceScroll()
         access.nekoRefresh()
         access.nekoSetChatScrollbarPos(scroll)
         access.nekoSetNewMessageSinceScroll(unseen)
-        // clamp like a normal scroll
         chat.scrollChat(0)
     }
 
@@ -222,7 +219,6 @@ class ChatTranslator(
     }
 
     private fun marker(entry: Entry): Component {
-        // colour = what is on screen: grey original, green translation
         val color = when (entry.state) {
             State.IDLE -> ChatFormatting.GRAY
             State.TRANSLATING -> ChatFormatting.YELLOW
@@ -257,7 +253,7 @@ class ChatTranslator(
         const val PREFIX = "[Neko Translator]"
         private const val MAX_ENTRIES = 400
 
-        /** Marker click command never reaches the server. */
+        /** Consume marker click; never reaches the server */
         const val CLICK_COMMAND = "neko-translator:translate "
     }
 }

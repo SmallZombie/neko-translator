@@ -20,48 +20,51 @@ class NekoConfig {
     @Volatile
     var apiKey: String = ""
 
-    /** Allow other players to translate through this client. */
+    /** Let others translate via this client */
     @Volatile
     var allowOthers: Boolean = false
 
-    /** Use linked players instead of the local API. */
+    /** Linked players instead of local API */
     @Volatile
     var useOthers: Boolean = false
 
     @Volatile
     var autoTranslate: Boolean = false
 
-    /** Title/subtitle/action bar; cannot be toggled individually. */
+    /** Title/subtitle/action bar; no per-surface toggle */
     @Volatile
     var translateTitles: Boolean = false
 
-    /** Boss bars; follow [autoTranslate] and the bossbar key. */
+    /** Boss bars; follow [autoTranslate] + bossbar key */
     @Volatile
     var translateBossbar: Boolean = false
 
     @Volatile
     var translateDisplays: Boolean = false
 
-    /** Sidebar scoreboard; independent of [autoTranslate]. */
+    /** Sidebar; independent of [autoTranslate] */
     @Volatile
     var translateScoreboard: Boolean = false
 
-    /** Hover text; translated while shown. */
     @Volatile
     var translateHovers: Boolean = true
 
-    /** Advancement screen, tooltips and toast. */
+    /** Screen, tooltips, toast */
     @Volatile
     var translateAdvancements: Boolean = true
 
-    /** Skip texts that are already written in the target language; only some languages have a table. */
+    /** Skip text already in target language; only some tables */
     @Volatile
     var scriptSkip: Boolean = true
+
+    /** Missing glyphs fall back to default font; all rendered text */
+    @Volatile
+    var fontFallback: Boolean = true
 
     @Volatile
     var targetLanguage: String = AUTO_LANGUAGE
 
-    /** One of [REASONING_LEVELS]; sent as `reasoning_effort`. */
+    /** [REASONING_LEVELS] entry; sent as reasoning_effort */
     @Volatile
     var reasoningEffort: String = "none"
 
@@ -69,10 +72,10 @@ class NekoConfig {
 
     val linked: LinkedHashMap<UUID, String> = LinkedHashMap()
 
-    /** Rules that keep matching text untranslated until the player asks for it. */
+    /** Matched text waits for a manual request */
     val filters: MutableList<FilterRule> = ArrayList()
 
-    /** Bumped on every filter edit; compiled rules and caches follow it. */
+    /** Bumped on filter edit; compiled rules/caches follow */
     @Volatile
     var filtersRevision: Int = 0
         private set
@@ -103,6 +106,7 @@ class NekoConfig {
         root.addProperty("translateHovers", translateHovers)
         root.addProperty("translateAdvancements", translateAdvancements)
         root.addProperty("scriptSkip", scriptSkip)
+        root.addProperty("fontFallback", fontFallback)
         root.addProperty("targetLanguage", targetLanguage)
         root.addProperty("reasoningEffort", reasoningEffort)
         root.add("allowed", playersToJson(allowed))
@@ -126,9 +130,10 @@ class NekoConfig {
         translateHovers = root.bool("translateHovers", true)
         translateAdvancements = root.bool("translateAdvancements", true)
         scriptSkip = root.bool("scriptSkip", true)
+        fontFallback = root.bool("fontFallback", true)
         targetLanguage = root.string("targetLanguage", AUTO_LANGUAGE)
         reasoningEffort = root.string("reasoningEffort", "none")
-        // old configs spelled "none" as "off"
+        // legacy "off"
         if (reasoningEffort == "off") reasoningEffort = "none"
         playersFromJson(root.getAsJsonArray("allowed"), allowed)
         playersFromJson(root.getAsJsonArray("linked"), linked)

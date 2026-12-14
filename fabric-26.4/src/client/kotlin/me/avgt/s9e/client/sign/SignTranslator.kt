@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.entity.SignBlockEntity
 import net.minecraft.world.level.block.entity.SignText
 import net.minecraft.world.phys.BlockHitResult
 
-/** Sign side translation for the aimed sign. */
 class SignTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -67,7 +66,6 @@ class SignTranslator(
     private var aimed: SignText? = null
     private var dwell = 0
 
-    /** Sign render hook: translated lines, [T] on the last one. */
     fun display(
         signText: SignText,
         filtered: Boolean,
@@ -87,7 +85,7 @@ class SignTranslator(
             result[index] = prepare(shown)
         }
 
-        // [T] goes on the last non-empty line; at least one requestable line exists here
+        // [T] on the last non-empty line; one requestable line always exists here
         val last = parsed.lines.indexOfLast { it.requestable || it.component.string.isNotBlank() }
         val style = entry?.markerStyle() ?: if (parsed.blocked) LineGroup.BLOCKED_STYLE else LineGroup.IDLE_STYLE
         result[last] = FormattedCharSequence.composite(
@@ -206,15 +204,13 @@ class SignTranslator(
         return result
     }
 
-    /** null: show the original. */
+    /** null: show original */
     private fun translated(entry: SignGroup?, line: Line, index: Int): Component? {
         val text = entry?.translation(index) ?: return null
 
-        // markers lost: plain text
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
     }
 
-    /** Sign side: one request for all lines, split back by newline. */
     private class SignGroup(
         private val payloads: List<String>,
         private val requestable: BooleanArray,
@@ -223,7 +219,7 @@ class SignTranslator(
     ) {
         private val translations = arrayOfNulls<String>(payloads.size)
 
-        /** Non-blank lines only: models drop leading/trailing blank lines, which would shift the rest. */
+        /** Non-blank lines only; models drop blank lines and shift the rest */
         private val active = payloads.indices.filter { StyledText.plain(payloads[it]).isNotBlank() }
         private val request = active.joinToString("\n") { payloads[it] }
 
@@ -261,7 +257,7 @@ class SignTranslator(
         }
 
         fun start(coordinator: TranslationCoordinator, manual: Boolean = false) {
-            // filtered signs wait for the player
+            // filtered: wait for manual request
             if (blocked && !manual) return
 
             translations.fill(null)

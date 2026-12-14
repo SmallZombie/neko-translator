@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Item/advancement keys: vanilla only feeds mappings while no screen is open. */
+/** Vanilla only feeds key mappings while no screen is open */
 @Mixin(Screen.class)
 public abstract class ScreenKeyMixin {
 	@Inject(method = "keyPressed", at = @At("HEAD"), cancellable = true)

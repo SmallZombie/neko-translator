@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-/** Chat lines and scroll position for the translator. */
 @Mixin(ChatComponent.class)
 public interface ChatComponentAccess {
 	@Accessor("allMessages")

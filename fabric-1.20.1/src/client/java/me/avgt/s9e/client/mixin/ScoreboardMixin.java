@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Draws the translated sidebar: the panel is sized from its own text. */
 @Mixin(Gui.class)
 public abstract class ScoreboardMixin {
 	@Inject(method = "displayScoreboardSidebar", at = @At("HEAD"), cancellable = true)

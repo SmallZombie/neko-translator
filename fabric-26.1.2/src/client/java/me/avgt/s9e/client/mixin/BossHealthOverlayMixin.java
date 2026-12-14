@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Boss bar names; the frame also tells the key handler which bars are on screen. */
+/** Frame also tells key handler which bars are visible */
 @Mixin(BossHealthOverlay.class)
 public abstract class BossHealthOverlayMixin {
 	@Inject(method = "extractRenderState", at = @At("HEAD"))

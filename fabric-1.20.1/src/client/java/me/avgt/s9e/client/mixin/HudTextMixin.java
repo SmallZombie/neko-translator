@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Title/subtitle/action bar; width and line replaced to re-centre. */
+/** Width and line replaced to re-centre */
 @Mixin(Gui.class)
 public abstract class HudTextMixin {
 	@Redirect(

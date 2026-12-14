@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
-/** State of a multi-line unit (tooltip, sign): one [T], per-line requests. */
+/** Multi-line unit: one [T], per-line requests */
 class LineGroup(private val payloads: List<String>, private val requestable: BooleanArray) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
 
@@ -22,7 +22,7 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
     var showingOriginal: Boolean = false
         private set
 
-    /** null: show the original. */
+    /** null: show original */
     fun translation(index: Int): String? {
         if (state != State.DONE || showingOriginal) return null
         if (!requestable[index]) return null
@@ -32,7 +32,6 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
     fun toggle(coordinator: TranslationCoordinator) {
         when (state) {
             State.IDLE -> start(coordinator)
-            // click during translation does nothing
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
             State.FAILED -> retry(coordinator)
@@ -94,12 +93,11 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
     companion object {
         const val MARKER = "[T]"
 
-        /** Grey: original. */
         val IDLE_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.GRAY)
 
         fun idleMarker(): Component = Component.literal(MARKER).withStyle(IDLE_STYLE)
 
-        /** Identity: generation + language + lines. */
+        /** Key: generation + language + lines */
         fun key(language: String, payloads: List<String>): String = buildString {
             append(LanguageKeys.generation)
             append('\u0000')

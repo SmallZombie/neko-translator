@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// screens see presses only; track release to tell auto-repeat apart
+// screens only see presses; track release to filter auto-repeat
 @Mixin(KeyboardHandler.class)
 public abstract class KeyboardHandlerMixin {
 	@Inject(method = "keyPress", at = @At("HEAD"))

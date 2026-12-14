@@ -4,7 +4,7 @@ import me.avgt.s9e.common.log.NekoLog
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 
-/** Opens screens on the next client tick; a screen opened from a command is dropped. */
+/** Defer screen to next tick; command-opened screens get dropped */
 object NekoScreens {
     private var pending: (() -> Screen)? = null
 

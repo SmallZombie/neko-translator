@@ -4,10 +4,7 @@ import me.avgt.s9e.client.Neko
 import me.avgt.s9e.client.chat.StyledText
 import me.avgt.s9e.common.config.FilterRule
 
-/**
- * Rules that keep matching text untranslated; the player can still request it by hand.
- * Markers and `§` codes are dropped first, so rules match what is on screen.
- */
+/** Matching text waits for a manual request; markers and § codes are stripped before matching */
 object Filters {
     private const val MAX_CACHE = 512
 
@@ -24,7 +21,6 @@ object Filters {
     private val invalid = HashSet<FilterRule>()
     private val results = HashMap<String, Boolean>()
 
-    /** True when [payload] hits an enabled rule. */
     fun blocked(payload: String): Boolean {
         if (Neko.config.filtersRevision != revision) rebuild()
         if (rules.isEmpty()) return false
@@ -45,7 +41,7 @@ object Filters {
         return blocked
     }
 
-    /** True for a rule that cannot be compiled; the config page marks it red. */
+    /** Uncompilable rule; shown red in config */
     fun invalid(rule: FilterRule): Boolean {
         if (Neko.config.filtersRevision != revision) rebuild()
         return invalid.contains(rule)

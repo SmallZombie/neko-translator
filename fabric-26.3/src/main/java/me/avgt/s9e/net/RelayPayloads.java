@@ -7,19 +7,19 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
-/** Relay payloads; the server only forwards opaque bytes. */
+/** Opaque relay payloads; server only forwards */
 public final class RelayPayloads {
 	private RelayPayloads() {
 	}
 
-	/** Stays well below packet limits. */
+	/** Well below packet limit */
 	public static final int MAX_DATA = 16384;
 
 	public static final Identifier CHANNEL_TO_SERVER = Identifier.fromNamespaceAndPath("neko-translator", "relay_c2s");
 	public static final Identifier CHANNEL_TO_CLIENT = Identifier.fromNamespaceAndPath("neko-translator", "relay_s2c");
 	public static final Identifier CHANNEL_STATUS = Identifier.fromNamespaceAndPath("neko-translator", "relay_status");
 
-	/** C2S: deliver {@code data} to {@code target}; {@code token} echoed on failure. */
+	/** C2S: data for target; token echoed on failure */
 	public record ToServer(long token, UUID target, byte[] data) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<ToServer> TYPE = new CustomPacketPayload.Type<>(CHANNEL_TO_SERVER);
 
@@ -43,7 +43,6 @@ public final class RelayPayloads {
 		}
 	}
 
-	/** S2C: {@code data} sent by {@code from}. */
 	public record ToClient(UUID from, byte[] data) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<ToClient> TYPE = new CustomPacketPayload.Type<>(CHANNEL_TO_CLIENT);
 
@@ -66,7 +65,7 @@ public final class RelayPayloads {
 		}
 	}
 
-	/** S2C: target unreachable; {@code token} identifies the request. */
+	/** Unreachable; token identifies the request */
 	public record Failed(long token, int reason) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<Failed> TYPE = new CustomPacketPayload.Type<>(CHANNEL_STATUS);
 

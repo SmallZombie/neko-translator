@@ -18,7 +18,6 @@ import net.minecraft.world.inventory.MerchantMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 
-/** Item name and tooltip translation; one item is one unit. */
 class ItemTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -42,7 +41,7 @@ class ItemTranslator(
 
     private val snapshots = IdentityHashMap<ItemStack, Snapshot>()
 
-    /** Set while building throw-away tooltips; the tooltip mixin must not decorate them. */
+    /** Guards throw-away tooltips from the tooltip mixin */
     private val synthetic = ThreadLocal.withInitial { false }
 
     private val hovering = ThreadLocal.withInitial { false }
@@ -65,7 +64,6 @@ class ItemTranslator(
     private var merchant: MerchantScreen? = null
     private var merchantOffers = 0
 
-    /** Adds the [T] marker and the translation to an item tooltip. */
     fun decorate(lines: List<Component>): List<Component> {
         if (synthetic.get() || !config.enabled || lines.isEmpty()) return lines
 
@@ -94,7 +92,7 @@ class ItemTranslator(
 
     private fun hoverEntry(parsed: Parsed): LineGroup {
         val entry = entryOf(parsed)
-        // tooltips cannot be clicked: retry on the next hover
+        // tooltips can't be clicked: retry on next hover
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - hoverAt > HOVER_GAP) {
             entry.toggle(coordinator)
@@ -201,7 +199,7 @@ class ItemTranslator(
         hoverStack = null
     }
 
-    /** Queues merchant offers so the trade list translates without hovering. */
+    /** Queue merchant offers so the trade list translates without hover */
     private fun preloadMerchant(minecraft: Minecraft, player: Player) {
         val screen = minecraft.screen
         if (screen !is MerchantScreen) {
@@ -266,11 +264,10 @@ class ItemTranslator(
         }
     }
 
-    /** null: show the original. */
+    /** null: show original */
     private fun translated(entry: LineGroup?, line: Line, index: Int): Component? {
         val text = entry?.translation(index) ?: return null
 
-        // markers lost: plain text
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
     }
 

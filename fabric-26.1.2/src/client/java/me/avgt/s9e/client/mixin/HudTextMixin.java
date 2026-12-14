@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Title/subtitle/action bar; re-centred after the marker. */
+/** Re-centred after marker */
 @Mixin(Gui.class)
 public abstract class HudTextMixin {
 	@Redirect(

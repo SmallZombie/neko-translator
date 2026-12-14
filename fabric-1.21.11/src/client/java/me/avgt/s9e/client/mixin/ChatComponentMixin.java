@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Appends [T]; 1.21.11 cannot tell system chat from client text, so skip by prefix. */
+/** 1.21.11 can't tell system chat from client text: skip by prefix */
 @Mixin(ChatComponent.class)
 public abstract class ChatComponentMixin {
 	private static final String ADD_MESSAGE =

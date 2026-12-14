@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Hotbar item name + [T]; re-centred after the marker widened it. */
+/** Hotbar name + [T]; re-centred after marker */
 @Mixin(Hud.class)
 public abstract class HudMixin {
 	@Shadow private ItemStack lastToolHighlight;

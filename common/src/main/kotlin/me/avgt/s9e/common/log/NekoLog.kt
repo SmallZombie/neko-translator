@@ -2,7 +2,6 @@ package me.avgt.s9e.common.log
 
 import org.slf4j.LoggerFactory
 
-/** Loader-independent logger. */
 object NekoLog {
     private val logger = LoggerFactory.getLogger("neko-translator")
 

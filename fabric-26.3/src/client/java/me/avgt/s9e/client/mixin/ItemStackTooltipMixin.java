@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Replaces the returned list: vanilla may hand out an immutable one. */
+/** Vanilla may return an immutable list: replace it */
 @Mixin(ItemStack.class)
 public abstract class ItemStackTooltipMixin {
 	@Inject(method = "getTooltipLines", at = @At("RETURN"), cancellable = true)

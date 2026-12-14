@@ -5,7 +5,6 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 
-/** Chat status line helpers. */
 object Feed {
     private val PREFIX: Component = Component.literal("[Neko Translator] ").withStyle(ChatFormatting.AQUA)
 

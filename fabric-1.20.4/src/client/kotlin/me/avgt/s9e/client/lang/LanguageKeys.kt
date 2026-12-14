@@ -9,17 +9,17 @@ import net.minecraft.network.chat.contents.TranslatableContents
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.server.packs.resources.ResourceManager
 
-/** Keys the client language really defines; vanilla's `en_us` fallback hides that. */
+/** Keys the client language really defines; vanilla en_us fallback hides gaps */
 object LanguageKeys {
     @Volatile
     private var keys: Set<String> = emptySet()
 
-    /** Bumped on reload; caches compare it. */
+    /** Bumped on reload; caches compare it */
     @Volatile
     var generation: Int = 0
         private set
 
-    /** Indexes `assets/<namespace>/lang/<code>.json` for every namespace the packs provide. */
+    /** Index assets/<namespace>/lang/<code>.json in every namespace */
     fun reload(resourceManager: ResourceManager, languageCode: String) {
         val loaded = HashSet<String>()
         val path = "lang/$languageCode.json"
@@ -46,7 +46,7 @@ object LanguageKeys {
 
     fun clientLanguage(): String = Minecraft.getInstance().options.languageCode.lowercase()
 
-    /** True when text is still outside the client language. */
+    /** Text still outside the client language */
     fun hasForeignText(component: Component): Boolean {
         when (val contents = component.contents) {
             is TranslatableContents -> {
@@ -58,7 +58,7 @@ object LanguageKeys {
 
             is PlainTextContents -> if (contents.text().any { it.isLetter() }) return true
 
-            // score/selector/keybind/NBT text is never in a language file
+            // score/selector/keybind/NBT text isn't localized
             else -> if (component.string.any { it.isLetter() }) return true
         }
 

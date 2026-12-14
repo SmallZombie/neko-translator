@@ -11,11 +11,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
-/** State of a multi-line unit (tooltip, sign): one [T], per-line requests. */
+/** Multi-line unit: one [T], per-line requests */
 class LineGroup(
     private val payloads: List<String>,
     private val requestable: BooleanArray,
-    /** Filtered: no automatic request, blue [T] until the player asks. */
+    /** Filtered: manual request only */
     private val blocked: Boolean = false,
 ) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
@@ -28,7 +28,7 @@ class LineGroup(
     var showingOriginal: Boolean = false
         private set
 
-    /** null: show the original. */
+    /** null: show original */
     fun translation(index: Int): String? {
         if (state != State.DONE || showingOriginal) return null
         if (!requestable[index]) return null
@@ -38,7 +38,6 @@ class LineGroup(
     fun toggle(coordinator: TranslationCoordinator) {
         when (state) {
             State.IDLE -> start(coordinator, manual = true)
-            // click during translation does nothing
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
             State.FAILED -> retry(coordinator)
@@ -46,7 +45,6 @@ class LineGroup(
     }
 
     fun start(coordinator: TranslationCoordinator, manual: Boolean = false) {
-        // filtered units wait for the player
         if (blocked && !manual) return
 
         val indexes = requestable.indices.filter { requestable[it] }
@@ -107,16 +105,14 @@ class LineGroup(
     companion object {
         const val MARKER = "[T]"
 
-        /** Grey: original. */
         val IDLE_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.GRAY)
 
-        /** Blue: filtered, waiting for the player. */
         val BLOCKED_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.BLUE)
 
         fun idleMarker(blocked: Boolean = false): Component =
             Component.literal(MARKER).withStyle(if (blocked) BLOCKED_STYLE else IDLE_STYLE)
 
-        /** Identity: generation + filters + language + lines. */
+        /** Key: generation + filters + language + lines */
         fun key(language: String, payloads: List<String>): String = buildString {
             append(LanguageKeys.generation)
             append('\u0000')

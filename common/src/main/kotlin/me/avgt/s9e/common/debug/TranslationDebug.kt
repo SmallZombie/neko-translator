@@ -2,7 +2,6 @@ package me.avgt.s9e.common.debug
 
 import java.util.concurrent.ConcurrentHashMap
 
-/** In-flight translation jobs for the debug screen. */
 object TranslationDebug {
     class Job(val text: String, val language: String, val kind: String) {
         val queuedAt: Long = System.nanoTime()

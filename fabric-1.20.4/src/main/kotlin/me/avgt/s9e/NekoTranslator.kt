@@ -11,7 +11,7 @@ object NekoTranslator : ModInitializer {
 	private val LOGGER = LoggerFactory.getLogger(MOD_ID)
 
 	override fun onInitialize() {
-		// registers relay payloads; the relay only forwards bytes
+		// payloads stay opaque; relay only forwards bytes
 		ServerRelay.register()
 
 		LOGGER.info("Neko Translator relay ready")

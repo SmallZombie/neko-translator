@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Sign render: translated lines + [T] on the last; hanging signs extend this renderer. */
+/** Hanging signs extend this renderer */
 @Mixin(SignRenderer.class)
 public abstract class SignRendererMixin {
 	@Redirect(

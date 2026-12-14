@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.scores.Objective
 import net.minecraft.world.scores.PlayerTeam
 
-/** Sidebar translation; the panel is sized from its text, so it is drawn here. */
+/** Panel width depends on translated text: drawn here */
 class ScoreboardTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -44,7 +44,7 @@ class ScoreboardTranslator(
             size > MAX_GROUPS
     }
 
-    /** Draws the sidebar; false leaves it to vanilla. */
+    /** false: vanilla draws */
     fun display(graphics: GuiGraphics, objective: Objective): Boolean {
         if (!config.enabled || !config.translateScoreboard) return false
 
@@ -136,7 +136,6 @@ class ScoreboardTranslator(
     private fun show(text: Text, group: LineGroup, index: Int): Component {
         val translated = group.translation(index) ?: return text.component
 
-        // markers lost: plain text
         return StyledText.rebuild(translated, text.segments)
             ?: Component.literal(StyledText.stripMarkers(translated))
     }

@@ -8,7 +8,7 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import me.avgt.s9e.common.log.NekoLog
 
-/** Persistent cache; key = hash(language + NUL + text). */
+/** Key = hash(language + NUL + text) */
 class TranslationCache(private val path: Path) {
     private val entries = object : LinkedHashMap<String, String>(512, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean {

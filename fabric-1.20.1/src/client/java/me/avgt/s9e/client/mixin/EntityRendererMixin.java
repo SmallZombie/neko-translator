@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
-/** Name tag translation; only the component of this frame is replaced. */
+/** Swap only this frame's component */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
 	@ModifyArgs(

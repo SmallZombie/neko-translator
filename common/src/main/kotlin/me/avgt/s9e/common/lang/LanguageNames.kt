@@ -1,6 +1,6 @@
 package me.avgt.s9e.common.lang
 
-/** Language codes/names for the settings and the prompt; native names on purpose. */
+/** Native names on purpose */
 object LanguageNames {
     const val AUTO = "auto"
 

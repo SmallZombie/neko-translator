@@ -3,17 +3,15 @@ package me.avgt.s9e.client.chat
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
-/** Text with one style. */
 data class StyledSegment(val text: String, val style: Style)
 
-/** Splits text into styled segments, translates marked payloads, rebuilds styles. */
 object StyledText {
     private const val OPEN = '\u27E6'
     private const val CLOSE = '\u27E7'
     private const val FORMATTING = '\u00a7'
     private val MARKER = Regex("\\u27E6(\\d+)\\u27E7")
 
-    /** Vanilla `<Name> ` prefix; never translated. */
+    /** Vanilla <Name> prefix; never translated */
     private val PLAYER_PREFIX = Regex("^<[^<>\\s]{1,40}> ?")
 
     data class Parts(val prefix: List<StyledSegment>, val body: List<StyledSegment>, val raw: String)
@@ -38,7 +36,7 @@ object StyledText {
         for (segment in segments) append(segment.text)
     }
 
-    /** Plain when single style, marked segments otherwise. */
+    /** Single segment: plain; else ⟦n⟧ markers */
     fun payload(segments: List<StyledSegment>): String {
         if (segments.size <= 1) return join(segments)
 
@@ -50,7 +48,7 @@ object StyledText {
         }
     }
 
-    /** False for text a translation cannot change; formatting codes are not text. */
+    /** Formatting codes don't count as text */
     fun isTranslatable(payload: String): Boolean {
         val text = plain(payload).trim()
         if (text.length <= 1) return false
@@ -68,10 +66,9 @@ object StyledText {
 
     fun stripMarkers(text: String): String = MARKER.replace(text, "")
 
-    /** Markers and legacy formatting codes gone: what the player actually reads. */
     fun plain(payload: String): String = stripFormatting(stripMarkers(payload))
 
-    /** Drops `§` formatting codes; their letters (a-f, k-o, r) are not text. */
+    /** Drop § codes; their letters aren't text */
     fun stripFormatting(text: String): String {
         if (text.indexOf(FORMATTING) < 0) return text
 
@@ -88,7 +85,7 @@ object StyledText {
         return result.toString()
     }
 
-    /** Rebuilds styles; null when the markers do not map back. */
+    /** null: markers don't map back */
     fun rebuild(text: String, segments: List<StyledSegment>): Component? {
         if (segments.isEmpty()) return Component.literal(text)
         if (segments.size == 1) return Component.literal(text).withStyle(segments[0].style)

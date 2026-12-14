@@ -10,7 +10,7 @@ import me.avgt.s9e.common.log.NekoLog
 import me.avgt.s9e.common.peer.PeerManager
 import me.avgt.s9e.common.text.NekoText
 
-/** Schedules translations; dedups API and routed jobs; strict routing, no silent local fallback. */
+/** Dedups API/routed jobs; strict routing, no silent local fallback */
 class TranslationCoordinator(
     private val config: NekoConfig,
     private val cache: TranslationCache,
@@ -50,12 +50,12 @@ class TranslationCoordinator(
         return promise
     }
 
-    /** Serves a request from another player; local API only, so chains cannot loop. */
+    /** Peer request; local API only, so chains can't loop */
     fun provideForPeer(text: String, language: String): CompletableFuture<TranslationResult> {
         return localJob(TranslationCache.key(text, language), text, language, "serve")
     }
 
-    /** Forgets a cached failure; [language] is the request's, defaulting to the current target. */
+    /** Clear cached failure; [language] defaults to current target */
     fun forgetFailure(text: String, language: String = config.language(autoLanguage())) {
         failures.remove(TranslationCache.key(text, language))
     }

@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Marker click consumed here: 1.21 has no custom click action. */
+/** 1.21 has no custom click action: consume here */
 @Mixin(Screen.class)
 public abstract class ScreenClickMixin {
 	@Inject(method = "handleComponentClicked", at = @At("HEAD"), cancellable = true)

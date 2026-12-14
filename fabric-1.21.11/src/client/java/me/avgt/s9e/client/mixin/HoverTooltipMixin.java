@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-/** Swaps hover text for its translation and marks the item tooltip. */
 @Mixin(GuiGraphics.class)
 public abstract class HoverTooltipMixin {
 	@ModifyVariable(method = "renderComponentHoverEffect", at = @At("HEAD"), argsOnly = true, index = 2)

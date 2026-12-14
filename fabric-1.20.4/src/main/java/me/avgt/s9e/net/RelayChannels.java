@@ -2,12 +2,12 @@ package me.avgt.s9e.net;
 
 import net.minecraft.resources.ResourceLocation;
 
-/** Relay channel ids; the server only forwards opaque bytes. */
+/** Channel ids; server only forwards */
 public final class RelayChannels {
 	private RelayChannels() {
 	}
 
-	/** Stays well below packet limits. */
+	/** Well below packet limit */
 	public static final int MAX_DATA = 16384;
 
 	public static final ResourceLocation TO_SERVER = new ResourceLocation("neko-translator", "relay_c2s");

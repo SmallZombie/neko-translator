@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Book screen: [T] button next to "Done", swaps the current page. */
 @Mixin(BookViewScreen.class)
 public abstract class BookViewScreenMixin {
 	@Unique private static final int NEKO_BUTTON_SIZE = 20;
@@ -68,7 +67,7 @@ public abstract class BookViewScreenMixin {
 		graphics.drawString(Minecraft.getInstance().font, Component.literal("T"), x, y, NekoTranslatorClient.bookColor(screen));
 	}
 
-	/** Forces vanilla to re-split the page after a state change. */
+	/** Re-split vanilla page after state change */
 	@Inject(method = "visitText", at = @At("HEAD"))
 	private void neko$invalidatePageCache(final ActiveTextCollector collector, final boolean clickableOnly, final CallbackInfo callbackInfo) {
 		int version = NekoTranslatorClient.bookVersion((BookViewScreen) (Object) this);

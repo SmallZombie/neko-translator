@@ -1,6 +1,5 @@
 package me.avgt.s9e.common.config
 
-/** One text rule; [type] is one of [TYPES]. */
 class FilterRule(
     var text: String,
     var type: String = CONTAINS,

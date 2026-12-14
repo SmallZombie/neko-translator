@@ -28,7 +28,6 @@ import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.contents.TranslatableContents
 
-/** Dialog translation: every text shares one T button and one state. */
 class DialogTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
@@ -44,13 +43,12 @@ class DialogTranslator(
 
         fun shown(group: LineGroup): Component {
             val translated = group.translation(index) ?: return original
-            // markers lost: plain text
             return StyledText.rebuild(translated, segments)
                 ?: Component.literal(StyledText.stripMarkers(translated))
         }
     }
 
-    /** Widget entry: compose/install the message; [current] detects a widget that rebuilt its own text. */
+    /** [current]: detects a widget that rebuilt its own text */
     private class Entry(
         val widget: AbstractWidget,
         val parts: List<Part>,
@@ -84,12 +82,11 @@ class DialogTranslator(
             .size(BUTTON_SIZE, BUTTON_SIZE)
             .build()
 
-    /** After init: collect texts, auto-translate, hide the button when nothing to do. */
     fun onInit(screen: DialogScreen<*>, button: Button) {
         val entries = collect(screen, button)
         val parts = entries.flatMap { it.parts }
         if (!parts.any { it.requestable }) {
-            // nothing to translate: a dead button would only confuse
+            // nothing to translate: hide the button
             button.visible = false
             button.active = false
             return
@@ -119,7 +116,7 @@ class DialogTranslator(
         if (switched) {
             for (entry in session.entries) entry.apply(group)
         } else {
-            // cycle button and slider rebuild their own text while used
+            // cycle button/slider rebuild their own text while used
             for (entry in session.entries) {
                 if (entry.changed()) {
                     entry.apply(group)
@@ -136,14 +133,14 @@ class DialogTranslator(
         sessions[screen]?.group?.toggle(coordinator)
     }
 
-    /** All texts in widget order; content sits in a scroll container, so walk it recursively. */
+    /** Widget order; scroll content needs recursion */
     private fun collect(screen: DialogScreen<*>, button: Button): List<Entry> {
         val skipLocalized = language() == LanguageKeys.clientLanguage()
         val entries = ArrayList<Entry>()
 
         for (widget in widgets(screen)) {
             if (widget === button) continue
-            // warning button is an ImageButton; its message is narration only
+            // warning button is an ImageButton; message is narration only
             if (widget is ImageButton) continue
 
             val entry = when (widget) {
@@ -155,7 +152,6 @@ class DialogTranslator(
             }
             if (entry != null) entries.add(entry)
 
-            // a button tooltip belongs to the same unit as its label
             if (widget is Button) {
                 val tooltip = tooltipEntry(widget, skipLocalized)
                 if (tooltip != null) entries.add(tooltip)
@@ -219,13 +215,13 @@ class DialogTranslator(
             val font = Minecraft.getInstance().font
             checkbox.message = shown
             textWidget.message = shown
-            // checkbox was sized for the original label
+            // checkbox sized for the original label
             checkbox.adjustWidth(MAX_INPUT_WIDTH, font)
             checkbox.setHeight(maxOf(Checkbox.getBoxSize(font), textWidget.height))
         }
     }
 
-    /** Cycle button: name + selected option display; all options pre-collected. */
+    /** Name + selected option; options pre-collected */
     private fun cycleEntry(button: CycleButton<*>, skipLocalized: Boolean): Entry? {
         val access = button as CycleButtonAccess
         val displayState = access.nekoDisplayState()
@@ -255,7 +251,7 @@ class DialogTranslator(
         )
     }
 
-    /** Slider: only the label is translated; the number comes from the message. */
+    /** Label only; number from the message */
     private fun sliderEntry(slider: AbstractSliderButton, skipLocalized: Boolean): Entry? {
         val label = (slider.message.contents as? TranslatableContents)?.args?.getOrNull(0) as? Component
             ?: return null
@@ -289,7 +285,7 @@ class DialogTranslator(
     private companion object {
         const val BUTTON_SIZE = 20
 
-        /** Inputs are at most 1024 px wide. */
+        /** Input width limit: 1024 px */
         const val MAX_INPUT_WIDTH = 1024
     }
 }

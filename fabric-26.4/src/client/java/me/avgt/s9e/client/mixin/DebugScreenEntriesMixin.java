@@ -9,7 +9,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Adds our entries to the debug screen registry. */
 @Mixin(DebugScreenEntries.class)
 public abstract class DebugScreenEntriesMixin {
 	@Inject(method = "bootstrap", at = @At("TAIL"))

@@ -26,7 +26,9 @@ class ConfigScreen(
     private lateinit var apiKeyBox: EditBox
     private lateinit var modelButton: Button
     private lateinit var languageButton: Button
+    private lateinit var sendLanguageButton: Button
     private lateinit var thinkingButton: Button
+    private lateinit var sendThinkingButton: Button
 
     private val cycleButtons = LinkedHashMap<Button, () -> Unit>()
 
@@ -139,6 +141,13 @@ class ConfigScreen(
                 .build()
         )
         cycleButtons[thinkingButton] = { cycleThinking(-1) }
+
+        sendThinkingButton = addRenderableWidget(
+            Button.builder(sendThinkingLabel(), Button.OnPress { cycleSendThinking(1) })
+                .bounds(left, panelTop + FIELD_SEND_THINKING, contentWidth, 18)
+                .build()
+        )
+        cycleButtons[sendThinkingButton] = { cycleSendThinking(-1) }
     }
 
     private fun featuresTab(left: Int, contentWidth: Int) {
@@ -267,6 +276,13 @@ class ConfigScreen(
                 .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
                 .build()
         )
+
+        sendLanguageButton = addRenderableWidget(
+            Button.builder(sendLanguageLabel(), Button.OnPress { cycleSendLanguage(1) })
+                .bounds(left, panelTop + SEND_LANGUAGE_ROW, contentWidth, 18)
+                .build()
+        )
+        cycleButtons[sendLanguageButton] = { cycleSendLanguage(-1) }
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -363,10 +379,45 @@ class ConfigScreen(
         Component.literal(Neko.config.reasoningEffort),
     )
 
+    private fun sendThinkingLabel(): Component = Component.translatable(
+        "neko-translator.config.send_thinking",
+        Component.literal(Neko.config.sendReasoningEffort),
+    )
+
+    private fun sendLanguageLabel(): Component {
+        val code = Neko.config.sendLanguage
+        return if (code == LanguageNames.AUTO) {
+            Component.translatable(
+                "neko-translator.config.send_language.auto",
+                minecraft.options.languageCode.lowercase(),
+            )
+        } else {
+            Component.translatable(
+                "neko-translator.config.send_language",
+                Component.literal(LanguageNames.nativeName(code)),
+            )
+        }
+    }
+
     private fun cycleThinking(step: Int) {
         val levels = NekoConfig.REASONING_LEVELS
         Neko.config.reasoningEffort = levels[(levels.indexOf(Neko.config.reasoningEffort) + step).mod(levels.size)]
         thinkingButton.message = thinkingLabel()
+        Neko.saveConfig()
+    }
+
+    private fun cycleSendThinking(step: Int) {
+        val levels = NekoConfig.REASONING_LEVELS
+        Neko.config.sendReasoningEffort =
+            levels[(levels.indexOf(Neko.config.sendReasoningEffort) + step).mod(levels.size)]
+        sendThinkingButton.message = sendThinkingLabel()
+        Neko.saveConfig()
+    }
+
+    private fun cycleSendLanguage(step: Int) {
+        val current = Neko.config.sendLanguage
+        Neko.config.sendLanguage = if (step > 0) LanguageNames.next(current) else LanguageNames.previous(current)
+        sendLanguageButton.message = sendLanguageLabel()
         Neko.saveConfig()
     }
 
@@ -389,9 +440,11 @@ class ConfigScreen(
         private const val FIELD_API_KEY = 63
         private const val FIELD_MODEL = 96
         private const val FIELD_THINKING = 117
+        private const val FIELD_SEND_THINKING = 138
         private const val LABEL_OFFSET = 10
 
         private const val FONT_ROW = 146
         private const val TYPEWRITER_ROW = 168
+        private const val SEND_LANGUAGE_ROW = 190
     }
 }

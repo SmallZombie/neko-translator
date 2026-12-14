@@ -2,6 +2,8 @@ package me.avgt.s9e.client.mixin;
 
 import me.avgt.s9e.client.NekoTranslatorClient;
 import me.avgt.s9e.client.chat.ChatTranslator;
+import me.avgt.s9e.client.chat.SendTranslator;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Style;
@@ -21,16 +23,29 @@ public abstract class ScreenClickMixin {
 		if (event == null || event.getAction() != ClickEvent.Action.RUN_COMMAND) return;
 
 		String value = event.getValue();
-		if (!value.startsWith(ChatTranslator.CLICK_COMMAND)) return;
+		boolean translate = value.startsWith(ChatTranslator.CLICK_COMMAND);
+		boolean sendMarker = value.startsWith(SendTranslator.SEND_MARKER_COMMAND);
+		boolean sendFill = value.startsWith(SendTranslator.SEND_FILL_COMMAND);
+		if (!translate && !sendMarker && !sendFill) return;
+
+		String prefix = translate
+				? ChatTranslator.CLICK_COMMAND
+				: sendMarker ? SendTranslator.SEND_MARKER_COMMAND : SendTranslator.SEND_FILL_COMMAND;
 
 		long id;
 		try {
-			id = Long.parseLong(value.substring(ChatTranslator.CLICK_COMMAND.length()));
+			id = Long.parseLong(value.substring(prefix.length()));
 		} catch (NumberFormatException ignored) {
 			return;
 		}
 
-		NekoTranslatorClient.onMarkerClick(id);
+		if (translate) {
+			NekoTranslatorClient.onMarkerClick(id);
+		} else if (sendMarker) {
+			NekoTranslatorClient.onSendMarkerClick(id);
+		} else {
+			NekoTranslatorClient.onSendFillClick(id, (ChatScreen) (Object) this);
+		}
 		callback.setReturnValue(true);
 	}
 }

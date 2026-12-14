@@ -11,6 +11,8 @@
 		"BossHealthOverlayMixin",
 		"ChatComponentAccess",
 		"ChatComponentMixin",
+		"ChatScreenAccess",
+		"ChatScreenMixin",
 		"EntityRendererMixin",
 		"HoverTooltipMixin",
 		"HudMixin",

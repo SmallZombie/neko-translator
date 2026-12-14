@@ -12,10 +12,12 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.advancements.DisplayInfo
 import net.minecraft.client.KeyMapping
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.ChatComponent
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.MultiLineEditBox
+import net.minecraft.client.gui.screens.ChatScreen
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.advancements.AdvancementsScreen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
@@ -271,6 +273,26 @@ object NekoTranslatorClient : ClientModInitializer {
     @JvmStatic
     fun onMarkerClick(id: Long) {
         Neko.chat.onClick(id)
+    }
+
+    @JvmStatic
+    fun shouldInterceptSend(message: String): Boolean =
+        Neko.ready && Neko.config.enabled && message.startsWith(".") && message.substring(1).isNotBlank()
+
+    @JvmStatic
+    fun onSendMessage(message: String, addToHistory: Boolean) {
+        if (addToHistory) Minecraft.getInstance().gui.chat.addRecentChat(message)
+        Neko.send.submit(message.substring(1).trim())
+    }
+
+    @JvmStatic
+    fun onSendMarkerClick(id: Long) {
+        Neko.send.onMarkerClick(id)
+    }
+
+    @JvmStatic
+    fun onSendFillClick(id: Long, screen: ChatScreen) {
+        Neko.send.onFillClick(id, screen)
     }
 
 

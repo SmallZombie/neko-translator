@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit
 import me.avgt.s9e.client.advancement.AdvancementTranslator
 import me.avgt.s9e.client.book.BookTranslator
 import me.avgt.s9e.client.chat.ChatTranslator
+import me.avgt.s9e.client.chat.SendTranslator
 import me.avgt.s9e.client.dialog.DialogTranslator
 import me.avgt.s9e.client.display.DisplayTranslator
 import me.avgt.s9e.client.entity.EntityNameTranslator
@@ -58,6 +59,8 @@ object Neko {
     lateinit var peers: PeerManager
         private set
     lateinit var chat: ChatTranslator
+        private set
+    lateinit var send: SendTranslator
         private set
     lateinit var books: BookTranslator
         private set
@@ -116,6 +119,7 @@ object Neko {
             { scheduleCacheSave() },
         ) { peers }
         chat = ChatTranslator(config, coordinator) { language() }
+        send = SendTranslator(coordinator)
         createTranslators()
 
         NekoLog.info("Neko Translator loaded (cache entries: ${cache.size()})")

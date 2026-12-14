@@ -4,6 +4,7 @@ import java.util.WeakHashMap
 import kotlin.math.abs
 import me.avgt.s9e.client.chat.StyledSegment
 import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.client.filter.Filters
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.translate.LineGroup
 import me.avgt.s9e.client.translate.ScriptSkip
@@ -83,6 +84,9 @@ class DisplayTranslator(
 
         val language = language()
         if (!StyledText.isTranslatable(entry.payload) || ScriptSkip.shouldSkip(entry.payload, language)) return entry
+
+        // holograms have no [T]: filtered text stays untranslated
+        if (Filters.blocked(entry.payload)) return entry
 
         if (language == LanguageKeys.clientLanguage() && !LanguageKeys.hasForeignText(source.text())) return entry
 

@@ -1,5 +1,6 @@
 package me.avgt.s9e.client.translate
 
+import me.avgt.s9e.client.Neko
 import me.avgt.s9e.client.lang.LanguageKeys
 import me.avgt.s9e.client.util.Feed
 import me.avgt.s9e.common.text.NekoText
@@ -11,7 +12,12 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
 /** Multi-line unit: one [T], per-line requests */
-class LineGroup(private val payloads: List<String>, private val requestable: BooleanArray) {
+class LineGroup(
+    private val payloads: List<String>,
+    private val requestable: BooleanArray,
+    /** Filtered: manual request only */
+    private val blocked: Boolean = false,
+) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
 
     private val translations = arrayOfNulls<String>(payloads.size)
@@ -31,14 +37,16 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
 
     fun toggle(coordinator: TranslationCoordinator) {
         when (state) {
-            State.IDLE -> start(coordinator)
+            State.IDLE -> start(coordinator, manual = true)
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
             State.FAILED -> retry(coordinator)
         }
     }
 
-    fun start(coordinator: TranslationCoordinator) {
+    fun start(coordinator: TranslationCoordinator, manual: Boolean = false) {
+        if (blocked && !manual) return
+
         val indexes = requestable.indices.filter { requestable[it] }
         translations.fill(null)
         showingOriginal = false
@@ -80,14 +88,18 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
         for (index in requestable.indices) {
             if (requestable[index]) coordinator.forgetFailure(payloads[index])
         }
-        start(coordinator)
+        start(coordinator, manual = true)
     }
 
     private fun color(): ChatFormatting = when (state) {
         State.TRANSLATING -> ChatFormatting.YELLOW
-        State.DONE -> if (showingOriginal) ChatFormatting.GRAY else ChatFormatting.GREEN
+        State.DONE -> when {
+            !showingOriginal -> ChatFormatting.GREEN
+            blocked -> ChatFormatting.BLUE
+            else -> ChatFormatting.GRAY
+        }
         State.FAILED -> ChatFormatting.RED
-        State.IDLE -> ChatFormatting.GRAY
+        State.IDLE -> if (blocked) ChatFormatting.BLUE else ChatFormatting.GRAY
     }
 
     companion object {
@@ -95,11 +107,16 @@ class LineGroup(private val payloads: List<String>, private val requestable: Boo
 
         val IDLE_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.GRAY)
 
-        fun idleMarker(): Component = Component.literal(MARKER).withStyle(IDLE_STYLE)
+        val BLOCKED_STYLE: Style = Style.EMPTY.withColor(ChatFormatting.BLUE)
 
-        /** Key: generation + language + lines */
+        fun idleMarker(blocked: Boolean = false): Component =
+            Component.literal(MARKER).withStyle(if (blocked) BLOCKED_STYLE else IDLE_STYLE)
+
+        /** Key: generation + filters + language + lines */
         fun key(language: String, payloads: List<String>): String = buildString {
             append(LanguageKeys.generation)
+            append('\u0000')
+            append(Neko.config.filtersRevision)
             append('\u0000')
             append(language)
             for (payload in payloads) {

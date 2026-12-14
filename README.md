@@ -25,7 +25,7 @@ A real-time Minecraft translation mod powered by Large Language Models (LLMs).
 - **Titles & Subtitles**: Translate titles and subtitles displayed in the center of the screen.
 - **Action Bar**: Translate action bar messages displayed at the bottom of the screen.
 - **Boss Bars**: Translate boss bar display names.
-- **Text display entity**: Translates the text displayed by the display entity.
+- **Text entities**: Translate text display entities and invisible entities with always-visible names.
 - **Entity Name Tags**: Translate the name tag of the entity you are looking at.
 - **Scoreboard**: Translate the scoreboard title and content text.
 - **Achievements**: Translate achievement notification text and the content in the achievements GUI.

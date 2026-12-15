@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.text
+package me.avgt.s9e.neko_translator.common.text
 
 /** Key + args, resolved on the platform */
 data class NekoText(val key: String, val args: List<Any> = emptyList()) {

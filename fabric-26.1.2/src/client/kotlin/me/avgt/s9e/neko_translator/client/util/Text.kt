@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.util
+package me.avgt.s9e.neko_translator.client.util
 
-import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.text.NekoText
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
 

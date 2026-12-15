@@ -1,4 +1,4 @@
-package me.avgt.s9e.net;
+package me.avgt.s9e.neko_translator.net;
 
 import java.util.UUID;
 

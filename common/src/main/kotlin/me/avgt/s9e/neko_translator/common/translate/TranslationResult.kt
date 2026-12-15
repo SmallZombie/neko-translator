@@ -1,6 +1,6 @@
-package me.avgt.s9e.common.translate
+package me.avgt.s9e.neko_translator.common.translate
 
-import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.text.NekoText
 
 sealed class TranslationResult {
     data class Ok(val text: String) : TranslationResult()

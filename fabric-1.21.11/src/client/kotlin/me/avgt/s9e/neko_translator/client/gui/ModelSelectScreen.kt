@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.gui
+package me.avgt.s9e.neko_translator.client.gui
 
-import me.avgt.s9e.client.Neko
+import me.avgt.s9e.neko_translator.client.Neko
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox

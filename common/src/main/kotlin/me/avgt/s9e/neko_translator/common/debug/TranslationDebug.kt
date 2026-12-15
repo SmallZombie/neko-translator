@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.debug
+package me.avgt.s9e.neko_translator.common.debug
 
 import java.util.concurrent.ConcurrentHashMap
 

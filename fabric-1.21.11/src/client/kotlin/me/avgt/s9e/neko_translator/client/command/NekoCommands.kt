@@ -1,4 +1,4 @@
-package me.avgt.s9e.client.command
+package me.avgt.s9e.neko_translator.client.command
 
 import com.mojang.brigadier.CommandDispatcher
 import com.mojang.brigadier.arguments.StringArgumentType
@@ -7,13 +7,13 @@ import com.mojang.brigadier.suggestion.SuggestionProvider
 import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import java.util.concurrent.CompletableFuture
-import me.avgt.s9e.client.Neko
-import me.avgt.s9e.client.gui.ConfigScreen
-import me.avgt.s9e.client.gui.NekoScreens
-import me.avgt.s9e.client.util.Feed
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationException
+import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.gui.ConfigScreen
+import me.avgt.s9e.neko_translator.client.gui.NekoScreens
+import me.avgt.s9e.neko_translator.client.util.Feed
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationException
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.minecraft.client.Minecraft

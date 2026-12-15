@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import java.util.IdentityHashMap;
-import me.avgt.s9e.client.font.FallbackGlyphSource;
+import me.avgt.s9e.neko_translator.client.font.FallbackGlyphSource;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GlyphSource;
 import net.minecraft.network.chat.FontDescription;

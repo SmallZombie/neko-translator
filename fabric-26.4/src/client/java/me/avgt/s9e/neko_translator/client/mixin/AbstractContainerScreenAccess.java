@@ -1,4 +1,4 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;

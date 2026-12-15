@@ -1,8 +1,8 @@
-package me.avgt.s9e.client.filter
+package me.avgt.s9e.neko_translator.client.filter
 
-import me.avgt.s9e.client.Neko
-import me.avgt.s9e.client.chat.StyledText
-import me.avgt.s9e.common.config.FilterRule
+import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.common.config.FilterRule
 
 /** Matching text waits for a manual request; markers and § codes are stripped before matching */
 object Filters {

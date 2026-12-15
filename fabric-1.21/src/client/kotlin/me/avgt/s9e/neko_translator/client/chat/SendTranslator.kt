@@ -1,13 +1,13 @@
-package me.avgt.s9e.client.chat
+package me.avgt.s9e.neko_translator.client.chat
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import me.avgt.s9e.client.mixin.ChatComponentAccess
-import me.avgt.s9e.client.mixin.ChatScreenAccess
-import me.avgt.s9e.client.util.Feed
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationCoordinator
-import me.avgt.s9e.common.translate.TranslationResult
+import me.avgt.s9e.neko_translator.client.mixin.ChatComponentAccess
+import me.avgt.s9e.neko_translator.client.mixin.ChatScreenAccess
+import me.avgt.s9e.neko_translator.client.util.Feed
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.common.translate.TranslationResult
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.ChatScreen

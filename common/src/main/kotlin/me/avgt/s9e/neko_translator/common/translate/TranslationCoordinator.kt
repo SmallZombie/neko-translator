@@ -1,14 +1,14 @@
-package me.avgt.s9e.common.translate
+package me.avgt.s9e.neko_translator.common.translate
 
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
-import me.avgt.s9e.common.cache.TranslationCache
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.debug.TranslationDebug
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.peer.PeerManager
-import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.cache.TranslationCache
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.debug.TranslationDebug
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.peer.PeerManager
+import me.avgt.s9e.neko_translator.common.text.NekoText
 
 /** Dedups API/routed jobs; strict routing, no silent local fallback */
 class TranslationCoordinator(

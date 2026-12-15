@@ -1,8 +1,8 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.function.Function;
-import me.avgt.s9e.client.NekoTranslatorClient;
+import me.avgt.s9e.neko_translator.client.NekoTranslatorClient;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.SignRenderer;
 import net.minecraft.core.BlockPos;

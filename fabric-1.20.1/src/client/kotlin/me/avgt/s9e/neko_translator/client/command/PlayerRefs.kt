@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.command
+package me.avgt.s9e.neko_translator.client.command
 
 import java.util.UUID
-import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.text.NekoText
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 

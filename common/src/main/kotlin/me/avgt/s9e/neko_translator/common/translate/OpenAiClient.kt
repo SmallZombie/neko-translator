@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.translate
+package me.avgt.s9e.neko_translator.common.translate
 
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
@@ -12,9 +12,9 @@ import java.net.http.HttpResponse
 import java.net.http.HttpTimeoutException
 import java.nio.charset.StandardCharsets
 import java.time.Duration
-import me.avgt.s9e.common.lang.LanguageNames
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.lang.LanguageNames
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.text.NekoText
 
 /** OpenAI-compatible client; local only */
 class OpenAiClient {

@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import java.util.List;
-import me.avgt.s9e.client.NekoTranslatorClient;
+import me.avgt.s9e.neko_translator.client.NekoTranslatorClient;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;

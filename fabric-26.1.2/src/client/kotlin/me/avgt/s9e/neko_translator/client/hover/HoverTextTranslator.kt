@@ -1,10 +1,10 @@
-package me.avgt.s9e.client.hover
+package me.avgt.s9e.neko_translator.client.hover
 
-import me.avgt.s9e.client.chat.StyledText
-import me.avgt.s9e.client.lang.LanguageKeys
-import me.avgt.s9e.client.translate.LineGroup
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
+import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.Style

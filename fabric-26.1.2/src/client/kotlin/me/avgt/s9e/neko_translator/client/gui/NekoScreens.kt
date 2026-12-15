@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.gui
+package me.avgt.s9e.neko_translator.client.gui
 
-import me.avgt.s9e.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.log.NekoLog
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 

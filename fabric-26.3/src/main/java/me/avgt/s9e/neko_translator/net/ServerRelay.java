@@ -1,4 +1,4 @@
-package me.avgt.s9e.net;
+package me.avgt.s9e.neko_translator.net;
 
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;

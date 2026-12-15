@@ -1,8 +1,8 @@
-package me.avgt.s9e.client.debug
+package me.avgt.s9e.neko_translator.client.debug
 
-import me.avgt.s9e.client.Neko
-import me.avgt.s9e.common.debug.TranslationDebug
-import me.avgt.s9e.common.translate.OpenAiClient
+import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.common.debug.TranslationDebug
+import me.avgt.s9e.neko_translator.common.translate.OpenAiClient
 import net.minecraft.client.core.registries.ClientRegistries
 import net.minecraft.client.gui.components.debug.DebugGroups
 import net.minecraft.client.gui.components.debug.DebugScreenDisplayer

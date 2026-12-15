@@ -1,6 +1,6 @@
-package me.avgt.s9e
+package me.avgt.s9e.neko_translator
 
-import me.avgt.s9e.net.ServerRelay
+import me.avgt.s9e.neko_translator.net.ServerRelay
 import net.fabricmc.api.ModInitializer
 import net.minecraft.resources.Identifier
 import org.slf4j.LoggerFactory

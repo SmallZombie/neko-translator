@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
-import me.avgt.s9e.client.NekoTranslatorClient;
+import me.avgt.s9e.neko_translator.client.NekoTranslatorClient;
 import net.minecraft.client.renderer.entity.DisplayRenderer;
 import net.minecraft.world.entity.Display;
 import org.spongepowered.asm.mixin.Mixin;

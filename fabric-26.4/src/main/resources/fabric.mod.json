@@ -18,18 +18,18 @@
 	"entrypoints": {
 		"main": [
 			{
-				"value": "me.avgt.s9e.NekoTranslator",
+				"value": "me.avgt.s9e.neko_translator.NekoTranslator",
 				"adapter": "kotlin"
 			}
 		],
 		"client": [
 			{
-				"value": "me.avgt.s9e.client.NekoTranslatorClient",
+				"value": "me.avgt.s9e.neko_translator.client.NekoTranslatorClient",
 				"adapter": "kotlin"
 			}
 		],
 		"modmenu": [
-			"me.avgt.s9e.client.compat.ModMenuIntegration"
+			"me.avgt.s9e.neko_translator.client.compat.ModMenuIntegration"
 		]
 	},
 	"mixins": [

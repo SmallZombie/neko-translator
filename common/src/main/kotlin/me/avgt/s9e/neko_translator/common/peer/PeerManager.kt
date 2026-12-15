@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.peer
+package me.avgt.s9e.neko_translator.common.peer
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -9,11 +9,11 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicLong
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationCoordinator
-import me.avgt.s9e.common.translate.TranslationResult
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.common.translate.TranslationResult
 
 /** allow/link lists + request protocol over relay */
 class PeerManager(

@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
-import me.avgt.s9e.client.lang.LanguageKeys;
+import me.avgt.s9e.neko_translator.client.lang.LanguageKeys;
 import net.minecraft.client.resources.language.LanguageManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.spongepowered.asm.mixin.Mixin;

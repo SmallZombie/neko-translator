@@ -1,12 +1,12 @@
-package me.avgt.s9e.client.gui
+package me.avgt.s9e.neko_translator.client.gui
 
-import me.avgt.s9e.client.Neko
-import me.avgt.s9e.client.util.toComponent
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.lang.LanguageNames
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationException
+import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.util.toComponent
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.lang.LanguageNames
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationException
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.client.gui.components.Button

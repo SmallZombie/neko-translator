@@ -1,9 +1,9 @@
-package me.avgt.s9e.client
+package me.avgt.s9e.neko_translator.client
 
-import me.avgt.s9e.client.command.NekoCommands
-import me.avgt.s9e.client.gui.NekoScreens
-import me.avgt.s9e.client.hud.HudTextTranslator
-import me.avgt.s9e.net.RelayChannels
+import me.avgt.s9e.neko_translator.client.command.NekoCommands
+import me.avgt.s9e.neko_translator.client.gui.NekoScreens
+import me.avgt.s9e.neko_translator.client.hud.HudTextTranslator
+import me.avgt.s9e.neko_translator.net.RelayChannels
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents

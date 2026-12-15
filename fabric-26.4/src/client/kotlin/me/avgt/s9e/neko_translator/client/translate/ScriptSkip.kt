@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.translate
+package me.avgt.s9e.neko_translator.client.translate
 
-import me.avgt.s9e.client.Neko
-import me.avgt.s9e.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.chat.StyledText
 
 /**
  * Skip text already in the target language: ranges check the script, exclusive sets the variant.

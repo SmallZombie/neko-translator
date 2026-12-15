@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.translate
+package me.avgt.s9e.neko_translator.client.translate
 
-import me.avgt.s9e.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
 
 /** Per-channel debounce for typewriter bursts */
 class TypewriterGate(private val config: NekoConfig) {

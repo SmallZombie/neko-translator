@@ -1,14 +1,14 @@
-package me.avgt.s9e.client.entity
+package me.avgt.s9e.neko_translator.client.entity
 
-import me.avgt.s9e.client.chat.StyledSegment
-import me.avgt.s9e.client.chat.StyledText
-import me.avgt.s9e.client.filter.Filters
-import me.avgt.s9e.client.lang.LanguageKeys
-import me.avgt.s9e.client.translate.LineGroup
-import me.avgt.s9e.client.translate.ScriptSkip
-import me.avgt.s9e.client.translate.TypewriterGate
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.client.chat.StyledSegment
+import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.filter.Filters
+import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
+import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
+import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity

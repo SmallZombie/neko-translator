@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import java.util.Map;
-import me.avgt.s9e.client.debug.NekoDebugEntries;
+import me.avgt.s9e.neko_translator.client.debug.NekoDebugEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntry;
 import net.minecraft.resources.Identifier;

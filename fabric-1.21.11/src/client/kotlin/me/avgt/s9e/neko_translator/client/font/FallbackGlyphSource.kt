@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.font
+package me.avgt.s9e.neko_translator.client.font
 
 import java.util.function.Supplier
-import me.avgt.s9e.client.Neko
+import me.avgt.s9e.neko_translator.client.Neko
 import net.minecraft.client.gui.GlyphSource
 import net.minecraft.client.gui.font.glyphs.BakedGlyph
 import net.minecraft.client.gui.font.glyphs.SpecialGlyphs

@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.log
+package me.avgt.s9e.neko_translator.common.log
 
 import org.slf4j.LoggerFactory
 

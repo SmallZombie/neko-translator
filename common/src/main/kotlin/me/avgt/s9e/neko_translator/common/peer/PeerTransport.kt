@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.peer
+package me.avgt.s9e.neko_translator.common.peer
 
 import java.util.UUID
 

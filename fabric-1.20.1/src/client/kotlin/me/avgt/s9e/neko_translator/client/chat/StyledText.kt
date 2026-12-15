@@ -1,4 +1,4 @@
-package me.avgt.s9e.client.chat
+package me.avgt.s9e.neko_translator.client.chat
 
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style

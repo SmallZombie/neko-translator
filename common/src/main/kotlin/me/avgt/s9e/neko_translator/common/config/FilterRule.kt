@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.config
+package me.avgt.s9e.neko_translator.common.config
 
 class FilterRule(
     var text: String,

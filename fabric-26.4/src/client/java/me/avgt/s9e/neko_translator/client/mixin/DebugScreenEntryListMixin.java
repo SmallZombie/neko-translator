@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
-import me.avgt.s9e.client.debug.NekoDebugEntries;
+import me.avgt.s9e.neko_translator.client.debug.NekoDebugEntries;
 import net.minecraft.client.gui.components.debug.DebugScreenEntryList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -1,9 +1,9 @@
-package me.avgt.s9e.client.peer
+package me.avgt.s9e.neko_translator.client.peer
 
 import java.util.UUID
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.peer.PeerTransport
-import me.avgt.s9e.net.RelayChannels
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.peer.PeerTransport
+import me.avgt.s9e.neko_translator.net.RelayChannels
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs
 import net.minecraft.client.Minecraft

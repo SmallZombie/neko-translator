@@ -1,4 +1,4 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
 import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractCycleButton;

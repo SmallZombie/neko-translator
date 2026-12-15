@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.lang
+package me.avgt.s9e.neko_translator.common.lang
 
 /** Native names on purpose */
 object LanguageNames {

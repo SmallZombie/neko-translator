@@ -1,6 +1,6 @@
-package me.avgt.s9e.client.lang
+package me.avgt.s9e.neko_translator.client.lang
 
-import me.avgt.s9e.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.log.NekoLog
 import net.minecraft.client.Minecraft
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component

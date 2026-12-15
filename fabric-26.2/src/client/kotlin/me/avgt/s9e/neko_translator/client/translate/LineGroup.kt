@@ -1,10 +1,10 @@
-package me.avgt.s9e.client.translate
+package me.avgt.s9e.neko_translator.client.translate
 
-import me.avgt.s9e.client.lang.LanguageKeys
-import me.avgt.s9e.client.util.Feed
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationCoordinator
-import me.avgt.s9e.common.translate.TranslationResult
+import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
+import me.avgt.s9e.neko_translator.client.util.Feed
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.common.translate.TranslationResult
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component

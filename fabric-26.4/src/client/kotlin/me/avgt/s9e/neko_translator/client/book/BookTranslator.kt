@@ -1,16 +1,16 @@
-package me.avgt.s9e.client.book
+package me.avgt.s9e.neko_translator.client.book
 
 import java.util.WeakHashMap
-import me.avgt.s9e.client.chat.StyledSegment
-import me.avgt.s9e.client.chat.StyledText
-import me.avgt.s9e.client.filter.Filters
-import me.avgt.s9e.client.translate.ScriptSkip
-import me.avgt.s9e.client.util.Feed
-import me.avgt.s9e.common.config.NekoConfig
-import me.avgt.s9e.common.log.NekoLog
-import me.avgt.s9e.common.text.NekoText
-import me.avgt.s9e.common.translate.TranslationCoordinator
-import me.avgt.s9e.common.translate.TranslationResult
+import me.avgt.s9e.neko_translator.client.chat.StyledSegment
+import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.filter.Filters
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
+import me.avgt.s9e.neko_translator.client.util.Feed
+import me.avgt.s9e.neko_translator.common.config.NekoConfig
+import me.avgt.s9e.neko_translator.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.text.NekoText
+import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
+import me.avgt.s9e.neko_translator.common.translate.TranslationResult
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.inventory.BookViewScreen
 import net.minecraft.network.chat.Component

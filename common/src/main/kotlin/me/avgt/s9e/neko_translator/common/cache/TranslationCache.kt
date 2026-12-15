@@ -1,4 +1,4 @@
-package me.avgt.s9e.common.cache
+package me.avgt.s9e.neko_translator.common.cache
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -6,7 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
-import me.avgt.s9e.common.log.NekoLog
+import me.avgt.s9e.neko_translator.common.log.NekoLog
 
 class TranslationCache(private val path: Path) {
     private val entries = object : LinkedHashMap<String, String>(512, 0.75f, true) {

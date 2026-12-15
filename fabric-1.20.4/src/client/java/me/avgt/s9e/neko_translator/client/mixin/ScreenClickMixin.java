@@ -1,8 +1,8 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
-import me.avgt.s9e.client.NekoTranslatorClient;
-import me.avgt.s9e.client.chat.ChatTranslator;
-import me.avgt.s9e.client.chat.SendTranslator;
+import me.avgt.s9e.neko_translator.client.NekoTranslatorClient;
+import me.avgt.s9e.neko_translator.client.chat.ChatTranslator;
+import me.avgt.s9e.neko_translator.client.chat.SendTranslator;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.ClickEvent;

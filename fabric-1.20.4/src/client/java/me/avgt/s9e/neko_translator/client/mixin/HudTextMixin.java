@@ -1,7 +1,7 @@
-package me.avgt.s9e.client.mixin;
+package me.avgt.s9e.neko_translator.client.mixin;
 
-import me.avgt.s9e.client.NekoTranslatorClient;
-import me.avgt.s9e.client.hud.HudTextTranslator.Slot;
+import me.avgt.s9e.neko_translator.client.NekoTranslatorClient;
+import me.avgt.s9e.neko_translator.client.hud.HudTextTranslator.Slot;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;

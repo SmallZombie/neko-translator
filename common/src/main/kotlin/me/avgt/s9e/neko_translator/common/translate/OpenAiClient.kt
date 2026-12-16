@@ -19,6 +19,7 @@ import me.avgt.s9e.neko_translator.common.text.NekoText
 /** OpenAI-compatible client; local only */
 class OpenAiClient {
     private val http: HttpClient = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
         .connectTimeout(Duration.ofSeconds(10))
         .followRedirects(HttpClient.Redirect.NORMAL)
         .build()

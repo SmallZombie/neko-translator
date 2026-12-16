@@ -1,6 +1,7 @@
 package me.avgt.s9e.neko_translator.client.lang
 
 import me.avgt.s9e.neko_translator.common.log.NekoLog
+import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
@@ -13,6 +14,15 @@ import net.minecraft.server.packs.resources.ResourceManager
 object LanguageKeys {
     @Volatile
     private var keys: Set<String> = emptySet()
+
+    private val modNames: Set<String> by lazy {
+        buildSet {
+            for (mod in FabricLoader.getInstance().allMods) {
+                add(mod.metadata.name)
+                add(mod.metadata.id)
+            }
+        }
+    }
 
     /** Bumped on reload; caches compare it */
     @Volatile
@@ -43,6 +53,9 @@ object LanguageKeys {
     }
 
     fun isLocalized(key: String): Boolean = keys.contains(key)
+
+    /** Mod-name tooltip labels are metadata, not item content */
+    fun isModName(text: String): Boolean = text in modNames
 
     fun clientLanguage(): String = Minecraft.getInstance().options.languageCode.lowercase()
 

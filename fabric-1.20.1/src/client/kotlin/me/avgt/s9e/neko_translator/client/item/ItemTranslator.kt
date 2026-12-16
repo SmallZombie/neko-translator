@@ -250,8 +250,13 @@ class ItemTranslator(
 
     private fun parse(components: List<Component>, language: String): Parsed {
         val skipLocalized = language == LanguageKeys.clientLanguage()
-        val lines = components.map { component ->
-            Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component))
+        val lines = components.mapIndexed { index, component ->
+            Line(
+                component,
+                StyledText.flatten(component),
+                (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
+                    (index == 0 || !LanguageKeys.isModName(component.string)),
+            )
         }
         val payloads = lines.map { it.payload }
         return Parsed(lines, payloads, LineGroup.key(language, payloads))

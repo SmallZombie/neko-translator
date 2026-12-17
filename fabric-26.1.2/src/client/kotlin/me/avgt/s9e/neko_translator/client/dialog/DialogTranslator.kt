@@ -11,6 +11,7 @@ import me.avgt.s9e.neko_translator.client.mixin.CycleButtonAccess
 import me.avgt.s9e.neko_translator.client.mixin.ScreenAccess
 import me.avgt.s9e.neko_translator.client.mixin.TooltipAccess
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
 import net.minecraft.client.Minecraft
@@ -268,7 +269,9 @@ class DialogTranslator(
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
         val requestable =
-            (!skipLocalized || LanguageKeys.hasForeignText(component)) && StyledText.isTranslatable(payload)
+            (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
+                StyledText.isTranslatable(payload) &&
+                !ScriptSkip.shouldSkip(payload, language())
         return Part(component, segments, payload, requestable)
     }
 

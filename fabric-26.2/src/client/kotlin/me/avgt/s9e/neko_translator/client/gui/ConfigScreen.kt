@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Style
 import net.minecraft.util.FormattedCharSequence
 
 class ConfigScreen(
+    private val parent: Screen? = null,
     private var tab: Tab = Tab.FEATURES,
 ) : Screen(Component.translatable("neko-translator.config.title")) {
     enum class Tab { FEATURES, MODEL }
@@ -313,7 +314,7 @@ class ConfigScreen(
     override fun onClose() {
         applyEditors()
         Neko.saveConfig(immediate = true)
-        minecraft.gui.setScreen(null)
+        minecraft.gui.setScreen(parent)
     }
 
     private fun applyEditors() {
@@ -324,7 +325,7 @@ class ConfigScreen(
     private fun openModelScreen() {
         applyEditors()
         Neko.saveConfig(immediate = true)
-        minecraft.gui.setScreen(ModelSelectScreen())
+        minecraft.gui.setScreen(ModelSelectScreen(parent))
     }
 
     private fun refreshModels() {

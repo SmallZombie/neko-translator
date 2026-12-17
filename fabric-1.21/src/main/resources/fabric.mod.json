@@ -27,6 +27,9 @@
 				"value": "me.avgt.s9e.neko_translator.client.NekoTranslatorClient",
 				"adapter": "kotlin"
 			}
+		],
+		"modmenu": [
+			"me.avgt.s9e.neko_translator.client.compat.ModMenuIntegration"
 		]
 	},
 	"mixins": [
@@ -42,5 +45,8 @@
 		"java": ">=21",
 		"fabric-api": "*",
 		"fabric-language-kotlin": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
 	}
 }

@@ -8,6 +8,13 @@ plugins {
 	id("org.jetbrains.kotlin.jvm")
 }
 
+repositories {
+	maven {
+		name = "Terraformers"
+		url = uri("https://maven.terraformersmc.com/")
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -38,6 +45,8 @@ dependencies {
 	modImplementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
 
 	implementation(project(":common"))
+
+	modImplementation("com.terraformersmc:modmenu:${prop("modmenu_version")}")
 }
 
 tasks.processResources {

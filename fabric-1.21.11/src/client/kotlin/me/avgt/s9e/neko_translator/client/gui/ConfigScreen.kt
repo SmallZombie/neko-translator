@@ -1,6 +1,7 @@
 package me.avgt.s9e.neko_translator.client.gui
 
 import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.util.toComponent
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.lang.LanguageNames
@@ -267,6 +268,16 @@ class ConfigScreen(
         )
         cycleButtons[sendLanguageButton] = { cycleSendLanguage(-1) }
 
+        val scriptBox = addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.script_skip"), font)
+                .pos(left, panelTop + SCRIPT_ROW)
+                .maxWidth(contentWidth)
+                .selected(config.scriptSkip)
+                .onValueChange { _, value -> config.scriptSkip = value; Neko.saveConfig() }
+                .build()
+        )
+        scriptBox.active = ScriptSkip.supports(Neko.language())
+
         addRenderableWidget(
             Checkbox.builder(Component.translatable("neko-translator.config.font_fallback"), font)
                 .pos(left, panelTop + FONT_ROW)
@@ -306,6 +317,14 @@ class ConfigScreen(
             graphics.drawString(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + FIELD_API_KEY - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             graphics.drawString(font, Component.translatable("neko-translator.config.model"), left + 12, top + FIELD_MODEL - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             status?.let { graphics.drawString(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
+        } else if (!ScriptSkip.supports(Neko.language())) {
+            graphics.drawString(
+                font,
+                Component.translatable("neko-translator.config.script_skip.unsupported"),
+                left + 12,
+                top + TYPEWRITER_ROW + 20,
+                0xFF888888.toInt(),
+            )
         }
     }
 
@@ -445,7 +464,8 @@ class ConfigScreen(
         private const val LABEL_OFFSET = 10
 
         private const val SEND_LANGUAGE_ROW = 146
-        private const val FONT_ROW = 168
-        private const val TYPEWRITER_ROW = 190
+        private const val SCRIPT_ROW = 168
+        private const val FONT_ROW = 190
+        private const val TYPEWRITER_ROW = 212
     }
 }

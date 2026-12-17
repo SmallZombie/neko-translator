@@ -27,17 +27,18 @@ public abstract class BookViewScreenMixin {
 	@Shadow private BookViewScreen.BookAccess bookAccess;
 
 	@Unique private int neko$seenVersion = -1;
+	@Unique private Button neko$translateButton;
 
 	@Inject(method = "init", at = @At("TAIL"))
 	private void neko$addTranslateButton(final CallbackInfo callbackInfo) {
-		if (!NekoTranslatorClient.bookVisible()) return;
-
 		BookViewScreen screen = (BookViewScreen) (Object) this;
-		Button button = Button.builder(Component.empty(), clicked -> NekoTranslatorClient.onBookButton(screen))
+		if (!NekoTranslatorClient.bookVisible(screen)) return;
+
+		this.neko$translateButton = Button.builder(Component.empty(), clicked -> NekoTranslatorClient.onBookButton(screen))
 				.bounds(neko$buttonX(screen.width), NEKO_BUTTON_Y, NEKO_BUTTON_SIZE, NEKO_BUTTON_SIZE)
 				.build();
 
-		((ScreenAccess) this).nekoAddRenderableWidget(button);
+		((ScreenAccess) this).nekoAddRenderableWidget(this.neko$translateButton);
 	}
 
 	@Inject(method = "render", at = @At("HEAD"))
@@ -49,6 +50,9 @@ public abstract class BookViewScreenMixin {
 			final CallbackInfo callbackInfo) {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
 		NekoTranslatorClient.onBookFrame(screen, this.currentPage, this.bookAccess.getPage(this.currentPage));
+		if (this.neko$translateButton != null) {
+			this.neko$translateButton.visible = NekoTranslatorClient.bookVisible(screen);
+		}
 
 		/** Re-split vanilla page after state change */
 		int version = NekoTranslatorClient.bookVersion(screen);
@@ -66,7 +70,7 @@ public abstract class BookViewScreenMixin {
 			final float partialTick,
 			final CallbackInfo callbackInfo) {
 		BookViewScreen screen = (BookViewScreen) (Object) this;
-		if (!NekoTranslatorClient.bookVisible()) return;
+		if (!NekoTranslatorClient.bookVisible(screen)) return;
 
 		int x = neko$buttonX(screen.width) + 7;
 		graphics.drawString(Minecraft.getInstance().font, Component.literal("T"), x, NEKO_BUTTON_Y + 6, NekoTranslatorClient.bookColor(screen));

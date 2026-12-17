@@ -6,6 +6,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.mixin.AbstractContainerScreenAccess
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
@@ -24,16 +25,28 @@ class ItemTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    private class Line(val component: Component, val segments: List<StyledSegment>, val needsTranslation: Boolean) {
+    private class Line(
+        val component: Component,
+        val segments: List<StyledSegment>,
+        needsTranslation: Boolean,
+        language: String,
+    ) {
         val payload: String = StyledText.payload(segments)
-        val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload)
+        val requestable: Boolean = needsTranslation && StyledText.isTranslatable(payload) &&
+            !ScriptSkip.shouldSkip(payload, language)
     }
 
     private class Parsed(val lines: List<Line>, val payloads: List<String>, val key: String) {
         val hasWork: Boolean = lines.any { it.requestable }
     }
 
-    private class Snapshot(val parsed: Parsed, val advanced: Boolean, val language: String, val generation: Int)
+    private class Snapshot(
+        val parsed: Parsed,
+        val advanced: Boolean,
+        val language: String,
+        val generation: Int,
+        val scriptSkip: Boolean,
+    )
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
@@ -256,6 +269,7 @@ class ItemTranslator(
                 StyledText.flatten(component),
                 (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
                     (index == 0 || !LanguageKeys.isModName(component.string)),
+                language,
             )
         }
         val payloads = lines.map { it.payload }
@@ -269,12 +283,16 @@ class ItemTranslator(
         val generation = LanguageKeys.generation
 
         snapshots[stack]?.let {
-            if (it.advanced == advanced && it.language == language && it.generation == generation) return it
+            if (it.advanced == advanced && it.language == language && it.generation == generation &&
+                it.scriptSkip == config.scriptSkip
+            ) {
+                return it
+            }
         }
 
         val parsed = withoutDecoration { parse(Screen.getTooltipFromItem(minecraft, stack), language) }
         if (snapshots.size >= MAX_SNAPSHOTS) snapshots.clear()
-        return Snapshot(parsed, advanced, language, generation).also { snapshots[stack] = it }
+        return Snapshot(parsed, advanced, language, generation, config.scriptSkip).also { snapshots[stack] = it }
     }
 
     private fun <T> withoutDecoration(block: () -> T): T {

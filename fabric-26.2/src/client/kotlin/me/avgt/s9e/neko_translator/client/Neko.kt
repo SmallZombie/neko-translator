@@ -118,7 +118,7 @@ object Neko {
             { clientLanguage() },
             { scheduleCacheSave() },
         ) { peers }
-        chat = ChatTranslator(config, coordinator)
+        chat = ChatTranslator(config, coordinator) { language() }
         send = SendTranslator(coordinator)
         createTranslators()
 
@@ -132,7 +132,7 @@ object Neko {
     }
 
     private fun createTranslators() {
-        books = BookTranslator(config, coordinator)
+        books = BookTranslator(config, coordinator) { language() }
         items = ItemTranslator(config, coordinator) { language() }
         signs = SignTranslator(config, coordinator) { language() }
         hud = HudTextTranslator(config, coordinator) { language() }

@@ -8,6 +8,10 @@ plugins {
 }
 
 repositories {
+	maven {
+		name = "Terraformers"
+		url = uri("https://maven.terraformersmc.com/")
+	}
 }
 
 loom {
@@ -37,6 +41,8 @@ dependencies {
 	implementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
 
 	implementation(project(":common"))
+
+	implementation("com.terraformersmc:modmenu:${prop("modmenu_version")}")
 }
 
 tasks.processResources {

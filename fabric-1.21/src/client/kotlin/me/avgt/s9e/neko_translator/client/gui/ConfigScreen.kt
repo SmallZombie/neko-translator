@@ -260,21 +260,21 @@ class ConfigScreen(
                 .build()
         )
 
-        addRenderableWidget(
-            Checkbox.builder(Component.translatable("neko-translator.config.typewriter"), font)
-                .pos(left, panelTop + 146)
-                .maxWidth(contentWidth)
-                .selected(config.typewriterCompat)
-                .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
-                .build()
-        )
-
         sendLanguageButton = addRenderableWidget(
             Button.builder(sendLanguageLabel(), Button.OnPress { cycleSendLanguage(1) })
                 .bounds(left, panelTop + SEND_LANGUAGE_ROW, contentWidth, 18)
                 .build()
         )
         cycleButtons[sendLanguageButton] = { cycleSendLanguage(-1) }
+
+        addRenderableWidget(
+            Checkbox.builder(Component.translatable("neko-translator.config.typewriter"), font)
+                .pos(left, panelTop + 168)
+                .maxWidth(contentWidth)
+                .selected(config.typewriterCompat)
+                .onValueChange { _, value -> config.typewriterCompat = value; Neko.saveConfig() }
+                .build()
+        )
     }
 
     override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -434,6 +434,6 @@ class ConfigScreen(
         private const val FIELD_THINKING = 117
         private const val FIELD_SEND_THINKING = 138
         private const val LABEL_OFFSET = 10
-        private const val SEND_LANGUAGE_ROW = 168
+        private const val SEND_LANGUAGE_ROW = 146
     }
 }

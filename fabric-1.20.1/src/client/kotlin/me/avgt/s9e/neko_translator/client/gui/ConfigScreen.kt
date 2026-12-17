@@ -217,17 +217,17 @@ class ConfigScreen(
             Neko.saveConfig()
         })
 
-        addRenderableWidget(checkbox(left, panelTop + 146, Component.translatable("neko-translator.config.typewriter"), config.typewriterCompat) { value ->
-            config.typewriterCompat = value
-            Neko.saveConfig()
-        })
-
         sendLanguageButton = addRenderableWidget(
             Button.builder(sendLanguageLabel(), Button.OnPress { cycleSendLanguage(1) })
                 .bounds(left, panelTop + SEND_LANGUAGE_ROW, contentWidth, 18)
                 .build()
         )
         cycleButtons[sendLanguageButton] = { cycleSendLanguage(-1) }
+
+        addRenderableWidget(checkbox(left, panelTop + 168, Component.translatable("neko-translator.config.typewriter"), config.typewriterCompat) { value ->
+            config.typewriterCompat = value
+            Neko.saveConfig()
+        })
     }
 
     /** 1.20.1 has no checkbox builder/callback */
@@ -396,7 +396,7 @@ class ConfigScreen(
         private const val FIELD_THINKING = 117
         private const val FIELD_SEND_THINKING = 138
         private const val LABEL_OFFSET = 10
-        private const val SEND_LANGUAGE_ROW = 168
+        private const val SEND_LANGUAGE_ROW = 146
 
         private const val CHECKBOX_LABEL_OFFSET = 24
     }

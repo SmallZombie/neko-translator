@@ -6,6 +6,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
@@ -81,7 +82,7 @@ class DisplayTranslator(
         entry.key = ""
 
         val language = language()
-        if (!StyledText.isTranslatable(entry.payload)) return entry
+        if (!StyledText.isTranslatable(entry.payload) || ScriptSkip.shouldSkip(entry.payload, language)) return entry
 
 
         if (language == LanguageKeys.clientLanguage() && !LanguageKeys.hasForeignText(source.text())) return entry

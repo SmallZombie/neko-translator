@@ -3,6 +3,7 @@ package me.avgt.s9e.neko_translator.client.book
 import java.util.WeakHashMap
 import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.util.Feed
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.log.NekoLog
@@ -17,6 +18,7 @@ import net.minecraft.network.chat.FormattedText
 class BookTranslator(
     private val config: NekoConfig,
     private val coordinator: TranslationCoordinator,
+    private val language: () -> String,
 ) {
     enum class State { IDLE, TRANSLATING, DONE, FAILED }
 
@@ -42,7 +44,10 @@ class BookTranslator(
 
     fun version(screen: BookViewScreen): Int = session(screen).version
 
-    fun visible(): Boolean = config.enabled
+    fun visible(screen: BookViewScreen): Boolean = config.enabled && !skipped(screen)
+
+    private fun skipped(screen: BookViewScreen): Boolean =
+        ScriptSkip.shouldSkip(session(screen).payload, language())
 
     /** New page: reset state, auto-translate */
     fun onFrame(screen: BookViewScreen, page: Int, original: FormattedText) {
@@ -102,6 +107,7 @@ class BookTranslator(
     }
 
     private fun start(screen: BookViewScreen, session: Session) {
+        if (ScriptSkip.shouldSkip(session.payload, language())) return
         if (session.state == State.TRANSLATING) return
         if (!StyledText.isTranslatable(session.payload)) return
 

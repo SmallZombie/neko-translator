@@ -297,7 +297,7 @@ object NekoTranslatorClient : ClientModInitializer {
 
 
     @JvmStatic
-    fun bookVisible(): Boolean = Neko.books.visible()
+    fun bookVisible(screen: BookViewScreen): Boolean = Neko.books.visible(screen)
 
     @JvmStatic
     fun onBookFrame(screen: BookViewScreen, page: Int, original: FormattedText) {

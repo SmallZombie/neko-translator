@@ -4,6 +4,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
+import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.translate.TranslationCoordinator
@@ -73,11 +74,11 @@ class ScoreboardTranslator(
         // vanilla keeps the last 15; the first score is at the bottom
         val shown = if (visible.size > MAX_ROWS) visible.drop(scores.size - MAX_ROWS) else visible
 
-        val title = text(objective.displayName, skipLocalized)
+        val title = text(objective.displayName, skipLocalized, language)
         val rows = shown.map { score ->
             val team = scoreboard.getPlayersTeam(score.owner)
             Row(
-                text(PlayerTeam.formatNameForTeam(team, Component.literal(score.owner)), skipLocalized),
+                text(PlayerTeam.formatNameForTeam(team, Component.literal(score.owner)), skipLocalized, language),
                 ChatFormatting.RED.toString() + score.score,
             )
         }
@@ -85,10 +86,12 @@ class ScoreboardTranslator(
         return Parsed(title, rows, language)
     }
 
-    private fun text(component: Component, skipLocalized: Boolean): Text {
+    private fun text(component: Component, skipLocalized: Boolean, language: String): Text {
         val segments = StyledText.flatten(component)
         val payload = StyledText.payload(segments)
-        return Text(component, segments, payload, !skipLocalized || LanguageKeys.hasForeignText(component))
+        val needsTranslation = (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
+            !ScriptSkip.shouldSkip(payload, language)
+        return Text(component, segments, payload, needsTranslation)
     }
 
     private fun draw(graphics: GuiGraphics, parsed: Parsed, group: LineGroup) {

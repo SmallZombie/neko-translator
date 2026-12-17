@@ -8,6 +8,13 @@ plugins {
 	id("org.jetbrains.kotlin.jvm")
 }
 
+repositories {
+	maven {
+		name = "Terraformers"
+		url = uri("https://maven.terraformersmc.com/")
+	}
+}
+
 loom {
 	splitEnvironmentSourceSets()
 
@@ -38,6 +45,11 @@ dependencies {
 	modImplementation("net.fabricmc:fabric-language-kotlin:${prop("fabric_kotlin_version")}")
 
 	implementation(project(":common"))
+
+	modImplementation("com.terraformersmc:modmenu:${prop("modmenu_version")}") {
+		// ModMenu 9.2.0 redeclares the placeholder-api it already bundles as a jar-in-jar.
+		exclude(group = "eu.pb4", module = "placeholder-api")
+	}
 }
 
 tasks.processResources {

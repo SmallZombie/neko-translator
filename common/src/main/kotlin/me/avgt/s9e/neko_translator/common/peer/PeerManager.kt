@@ -21,6 +21,7 @@ class PeerManager(
     private val transport: PeerTransport,
     private val onConfigChanged: () -> Unit,
     private val onLocalError: (NekoText) -> Unit,
+    private val isFiltered: (String) -> Boolean = { false },
     private val coordinator: () -> TranslationCoordinator,
 ) {
     private val tokens = AtomicLong(1)
@@ -51,6 +52,7 @@ class PeerManager(
                     reply == null -> TranslationResult.Err(NekoText.of("neko-translator.error.peer_no_response"))
                     reply.relayFailed -> TranslationResult.Err(NekoText.of("neko-translator.error.peer_offline"))
                     !reply.ok && reply.denied -> TranslationResult.Err(NekoText.of("neko-translator.error.peer_denied"))
+                    !reply.ok && reply.filtered -> TranslationResult.Rejected(NekoText.of("neko-translator.error.peer_filtered"))
                     !reply.ok -> TranslationResult.Err(NekoText.of("neko-translator.error.peer_translate_failed"))
                     reply.text.isNullOrBlank() -> TranslationResult.Err(NekoText.of("neko-translator.error.peer_empty"))
                     else -> TranslationResult.Ok(reply.text)
@@ -126,7 +128,7 @@ class PeerManager(
 
     fun handleRelayFailure(token: Long) {
         val entry = pending.remove(token) ?: return
-        entry.future.complete(PeerReply(false, null, denied = false, relayFailed = true))
+        entry.future.complete(PeerReply(false, null, denied = false, filtered = false, relayFailed = true))
     }
 
     private fun handleRequest(from: UUID, root: JsonObject) {
@@ -141,6 +143,12 @@ class PeerManager(
 
         if (text.isBlank() || text.length > MAX_TEXT) {
             reply(from, token, ok = false, text = null, denied = false)
+            return
+        }
+
+        // Recipient rules run before cache/API; sender only learns "filtered"
+        if (isFiltered(text)) {
+            reply(from, token, ok = false, text = null, denied = false, filtered = true)
             return
         }
 
@@ -179,16 +187,25 @@ class PeerManager(
         val ok = root.get("ok")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
         val text = root.string(TEXT_KEY)
         val denied = root.get("denied")?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
-        entry.future.complete(PeerReply(ok, text, denied, relayFailed = false))
+        val filtered = root.get(FILTERED_KEY)?.takeIf { it.isJsonPrimitive }?.asBoolean ?: false
+        entry.future.complete(PeerReply(ok, text, denied, filtered, relayFailed = false))
     }
 
-    private fun reply(target: UUID, token: Long, ok: Boolean, text: String?, denied: Boolean) {
+    private fun reply(
+        target: UUID,
+        token: Long,
+        ok: Boolean,
+        text: String?,
+        denied: Boolean,
+        filtered: Boolean = false,
+    ) {
         val message = JsonObject()
         message.addProperty("t", TYPE_RESPONSE)
         message.addProperty(ID_KEY, token)
         message.addProperty("ok", ok)
         if (text != null) message.addProperty(TEXT_KEY, text)
         if (denied) message.addProperty("denied", true)
+        if (filtered) message.addProperty(FILTERED_KEY, true)
         send(0L, target, message)
     }
 
@@ -206,7 +223,7 @@ class PeerManager(
 
         if (!send(token, target, message)) {
             pending.remove(token)
-            future.complete(PeerReply(false, null, denied = false, relayFailed = true))
+            future.complete(PeerReply(false, null, denied = false, filtered = false, relayFailed = true))
             return future
         }
 
@@ -238,7 +255,13 @@ class PeerManager(
 
     private data class Pending(val future: CompletableFuture<PeerReply>, val kind: Kind)
 
-    private data class PeerReply(val ok: Boolean, val text: String?, val denied: Boolean, val relayFailed: Boolean)
+    private data class PeerReply(
+        val ok: Boolean,
+        val text: String?,
+        val denied: Boolean,
+        val filtered: Boolean,
+        val relayFailed: Boolean,
+    )
 
     private enum class Kind { REQUEST, LINK }
 
@@ -261,6 +284,7 @@ class PeerManager(
         private const val TYPE_KEY = "t"
         private const val ID_KEY = "id"
         private const val TEXT_KEY = "text"
+        private const val FILTERED_KEY = "filtered"
         private const val LANGUAGE_KEY = "lang"
 
         private const val TYPE_REQUEST = "req"

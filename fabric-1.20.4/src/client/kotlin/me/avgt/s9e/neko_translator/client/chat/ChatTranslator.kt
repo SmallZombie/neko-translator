@@ -25,7 +25,7 @@ class ChatTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    enum class State { IDLE, TRANSLATING, DONE, FAILED }
+    enum class State { IDLE, TRANSLATING, DONE, FAILED, REJECTED }
 
     private class Entry(
         val id: Long,
@@ -124,6 +124,7 @@ class ChatTranslator(
                 start(entry)
             }
 
+            State.REJECTED -> start(entry)
             State.IDLE -> start(entry)
             State.TRANSLATING -> Unit
         }
@@ -148,6 +149,11 @@ class ChatTranslator(
                         entry.translation = result.text
                         entry.state = State.DONE
                         entry.showingOriginal = false
+                    }
+
+                    is TranslationResult.Rejected -> {
+                        entry.state = State.REJECTED
+                        Feed.error(result.message)
                     }
 
                     is TranslationResult.Err -> {
@@ -235,6 +241,7 @@ class ChatTranslator(
                 else -> ChatFormatting.GRAY
             }
             State.FAILED -> ChatFormatting.RED
+            State.REJECTED -> ChatFormatting.BLUE
         }
 
         val hover = when (entry.state) {
@@ -242,6 +249,7 @@ class ChatTranslator(
             State.TRANSLATING -> Component.translatable("neko-translator.chat.hover.translating")
             State.DONE -> if (entry.showingOriginal) Component.translatable("neko-translator.chat.hover.show_translation") else Component.translatable("neko-translator.chat.hover.show_original")
             State.FAILED -> Component.translatable("neko-translator.chat.hover.retry")
+            State.REJECTED -> Component.translatable("neko-translator.chat.hover.peer_filtered")
         }
 
         val style = Style.EMPTY

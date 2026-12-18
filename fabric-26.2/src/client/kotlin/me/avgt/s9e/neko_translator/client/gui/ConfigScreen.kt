@@ -1,17 +1,21 @@
 package me.avgt.s9e.neko_translator.client.gui
 
 import me.avgt.s9e.neko_translator.client.Neko
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.util.toComponent
+import me.avgt.s9e.neko_translator.common.config.FilterRule
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
 import me.avgt.s9e.neko_translator.common.lang.LanguageNames
 import me.avgt.s9e.neko_translator.common.log.NekoLog
 import me.avgt.s9e.neko_translator.common.text.NekoText
 import me.avgt.s9e.neko_translator.common.translate.TranslationException
+import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Checkbox
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
@@ -22,7 +26,7 @@ class ConfigScreen(
     private val parent: Screen? = null,
     private var tab: Tab = Tab.FEATURES,
 ) : Screen(Component.translatable("neko-translator.config.title")) {
-    enum class Tab { FEATURES, MODEL }
+    enum class Tab { FEATURES, MODEL, FILTERS }
 
     private lateinit var baseUrlBox: EditBox
     private lateinit var apiKeyBox: EditBox
@@ -31,8 +35,20 @@ class ConfigScreen(
     private lateinit var sendLanguageButton: Button
     private lateinit var thinkingButton: Button
     private lateinit var sendThinkingButton: Button
+    private lateinit var filterSearch: EditBox
+    private lateinit var filterAdd: Button
+    private lateinit var filterPrev: Button
+    private lateinit var filterNext: Button
 
+    private val rowEnable = arrayOfNulls<Button>(FILTER_ROWS)
+    private val rowType = arrayOfNulls<Button>(FILTER_ROWS)
+    private val rowDelete = arrayOfNulls<Button>(FILTER_ROWS)
+    private val rowRules = arrayOfNulls<FilterRule>(FILTER_ROWS)
     private val cycleButtons = LinkedHashMap<Button, () -> Unit>()
+    private var filterQuery = ""
+    private var filterPage = 0
+    private var filterPages = 1
+    private var visibleRules: List<FilterRule> = emptyList()
 
     private var panelLeft = 0
     private var panelTop = 0
@@ -53,6 +69,7 @@ class ConfigScreen(
         when (tab) {
             Tab.MODEL -> modelTab(left, contentWidth)
             Tab.FEATURES -> featuresTab(left, contentWidth)
+            Tab.FILTERS -> filtersTab(left, contentWidth)
         }
 
         addRenderableWidget(
@@ -102,6 +119,7 @@ class ConfigScreen(
         when (value) {
             Tab.MODEL -> "neko-translator.config.tab.model"
             Tab.FEATURES -> "neko-translator.config.tab.features"
+            Tab.FILTERS -> "neko-translator.config.tab.filters"
         }
     )
 
@@ -297,6 +315,153 @@ class ConfigScreen(
         )
     }
 
+    private fun filtersTab(left: Int, contentWidth: Int) {
+        val buttonX = left + contentWidth - FILTER_BUTTONS_WIDTH
+
+        filterSearch = EditBox(
+            font,
+            left,
+            panelTop + FILTER_SEARCH,
+            contentWidth - FILTER_ADD_WIDTH - 4,
+            18,
+            Component.translatable("neko-translator.config.filter.search"),
+        )
+        filterSearch.setMaxLength(200)
+        filterSearch.setHint(Component.translatable("neko-translator.config.filter.hint"))
+        filterSearch.value = filterQuery
+        filterSearch.setResponder { value ->
+            filterQuery = value
+            filterPage = 0
+            refreshFilters()
+        }
+        addRenderableWidget(filterSearch)
+
+        filterAdd = addRenderableWidget(
+            Button.builder(Component.literal("+"), Button.OnPress { addFilterRule() })
+                .bounds(left + contentWidth - FILTER_ADD_WIDTH, panelTop + FILTER_SEARCH, FILTER_ADD_WIDTH, 18)
+                .build()
+        )
+
+        for (index in 0 until FILTER_ROWS) {
+            val y = panelTop + FILTER_LIST_TOP + index * FILTER_ROW_HEIGHT
+
+            rowEnable[index] = addRenderableWidget(
+                Button.builder(Component.empty(), Button.OnPress { toggleFilterRow(index) })
+                    .bounds(buttonX, y, FILTER_ENABLE_WIDTH, FILTER_BUTTON_HEIGHT)
+                    .build()
+            )
+            val typeButton = addRenderableWidget(
+                Button.builder(Component.empty(), Button.OnPress { cycleFilterRow(index) })
+                    .bounds(buttonX + FILTER_ENABLE_WIDTH + 2, y, FILTER_TYPE_WIDTH, FILTER_BUTTON_HEIGHT)
+                    .build()
+            )
+            rowType[index] = typeButton
+            cycleButtons[typeButton] = { cycleFilterRow(index, -1) }
+            rowDelete[index] = addRenderableWidget(
+                Button.builder(Component.empty(), Button.OnPress { deleteFilterRow(index) })
+                    .bounds(buttonX + FILTER_ENABLE_WIDTH + FILTER_TYPE_WIDTH + 4, y, FILTER_DELETE_WIDTH, FILTER_BUTTON_HEIGHT)
+                    .build()
+            )
+        }
+
+        filterPrev = addRenderableWidget(
+            Button.builder(Component.literal("<"), Button.OnPress { turnFilterPage(-1) })
+                .bounds(left + contentWidth - 42, panelTop + FILTER_PAGING, 20, 18)
+                .build()
+        )
+
+        filterNext = addRenderableWidget(
+            Button.builder(Component.literal(">"), Button.OnPress { turnFilterPage(1) })
+                .bounds(left + contentWidth - 20, panelTop + FILTER_PAGING, 20, 18)
+                .build()
+        )
+
+        refreshFilters()
+    }
+
+    /** Row widgets reused across pages */
+    private fun refreshFilters() {
+        val query = filterQuery.trim()
+        visibleRules = Neko.config.filters.filter { query.isEmpty() || it.text.contains(query, ignoreCase = true) }
+        filterPages = maxOf(1, (visibleRules.size + FILTER_ROWS - 1) / FILTER_ROWS)
+        filterPage = filterPage.coerceIn(0, filterPages - 1)
+
+        for (index in 0 until FILTER_ROWS) {
+            val rule = visibleRules.getOrNull(filterPage * FILTER_ROWS + index)
+            rowRules[index] = rule
+
+            val enable = rowEnable[index] ?: continue
+            val type = rowType[index] ?: continue
+            val delete = rowDelete[index] ?: continue
+            enable.visible = rule != null
+            type.visible = rule != null
+            delete.visible = rule != null
+            if (rule == null) continue
+
+            enable.message = Component.literal("E")
+                .withStyle(Style.EMPTY.withColor(if (rule.enabled) ChatFormatting.GREEN else ChatFormatting.GRAY))
+            enable.setTooltip(
+                Tooltip.create(Component.translatable(if (rule.enabled) ENABLED_KEY else DISABLED_KEY))
+            )
+            type.message = Component.translatable(typeKey(rule.type))
+            delete.message = Component.literal("X").withStyle(Style.EMPTY.withColor(ChatFormatting.RED))
+            delete.setTooltip(Tooltip.create(Component.translatable(DELETE_KEY)))
+        }
+
+        filterAdd.active = filterSearch.value.isNotBlank()
+        filterPrev.active = filterPage > 0
+        filterNext.active = filterPage < filterPages - 1
+    }
+
+    private fun addFilterRule() {
+        val text = filterSearch.value.trim()
+        if (text.isEmpty()) return
+
+        Neko.config.filters.add(FilterRule(text, FilterRule.CONTAINS, true))
+        Neko.config.touchFilters()
+        Neko.saveConfig()
+
+        filterSearch.value = ""
+        filterQuery = ""
+        filterPage = (Neko.config.filters.size - 1) / FILTER_ROWS
+        refreshFilters()
+    }
+
+    private fun toggleFilterRow(index: Int) {
+        val rule = rowRules[index] ?: return
+        rule.enabled = !rule.enabled
+        Neko.config.touchFilters()
+        Neko.saveConfig()
+        refreshFilters()
+    }
+
+    private fun cycleFilterRow(index: Int, step: Int = 1) {
+        val rule = rowRules[index] ?: return
+        rule.type = FilterRule.TYPES[(FilterRule.TYPES.indexOf(rule.type) + step).mod(FilterRule.TYPES.size)]
+        Neko.config.touchFilters()
+        Neko.saveConfig()
+        refreshFilters()
+    }
+
+    private fun deleteFilterRow(index: Int) {
+        val rule = rowRules[index] ?: return
+        Neko.config.filters.remove(rule)
+        Neko.config.touchFilters()
+        Neko.saveConfig()
+        refreshFilters()
+    }
+
+    private fun turnFilterPage(delta: Int) {
+        filterPage = (filterPage + delta).coerceIn(0, filterPages - 1)
+        refreshFilters()
+    }
+
+    private fun typeKey(type: String): String = when (type) {
+        FilterRule.EXACT -> "neko-translator.config.filter.type.exact"
+        FilterRule.REGEX -> "neko-translator.config.filter.type.regex"
+        else -> "neko-translator.config.filter.type.contains"
+    }
+
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         val left = panelLeft
         val top = panelTop
@@ -317,6 +482,8 @@ class ConfigScreen(
             graphics.text(font, Component.translatable("neko-translator.config.api_key"), left + 12, top + FIELD_API_KEY - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             graphics.text(font, Component.translatable("neko-translator.config.model"), left + 12, top + FIELD_MODEL - LABEL_OFFSET, 0xFFAAAAAA.toInt())
             status?.let { graphics.text(font, it.toComponent(), left + 12, top + 245, 0xFF888888.toInt()) }
+        } else if (tab == Tab.FILTERS) {
+            drawFilters(graphics, panelLeft + 12, panelWidth - 24)
         } else if (!ScriptSkip.supports(Neko.language())) {
             graphics.text(
                 font,
@@ -326,6 +493,45 @@ class ConfigScreen(
                 0xFF888888.toInt(),
             )
         }
+    }
+
+    private fun drawFilters(graphics: GuiGraphicsExtractor, left: Int, contentWidth: Int) {
+        val width = contentWidth - FILTER_BUTTONS_WIDTH - 8
+
+        for (index in 0 until FILTER_ROWS) {
+            val rule = rowRules[index] ?: continue
+            val y = panelTop + FILTER_LIST_TOP + index * FILTER_ROW_HEIGHT + 5
+            val label = if (font.width(rule.text) > width) {
+                font.plainSubstrByWidth(rule.text, width - 6) + "…"
+            } else {
+                rule.text
+            }
+            val color = when {
+                Filters.invalid(rule) -> 0xFFFF6666.toInt()
+                !rule.enabled -> 0xFF777777.toInt()
+                else -> 0xFFDDDDDD.toInt()
+            }
+            graphics.text(font, Component.literal(label), left + 4, y, color)
+        }
+
+        if (visibleRules.isEmpty()) {
+            graphics.text(
+                font,
+                Component.translatable("neko-translator.config.filter.empty"),
+                left + 4,
+                panelTop + FILTER_LIST_TOP + 4,
+                0xFF888888.toInt(),
+            )
+        }
+
+        val page = "${filterPage + 1}/$filterPages"
+        graphics.text(
+            font,
+            Component.literal(page),
+            left + contentWidth - 48 - font.width(page),
+            panelTop + FILTER_PAGING + 5,
+            0xFFAAAAAA.toInt(),
+        )
     }
 
     override fun isPauseScreen(): Boolean = false
@@ -444,8 +650,8 @@ class ConfigScreen(
     private fun cycleLanguage(step: Int) {
         val current = Neko.config.targetLanguage
         Neko.config.targetLanguage = if (step > 0) LanguageNames.next(current) else LanguageNames.previous(current)
-        languageButton.message = languageLabel()
         Neko.saveConfig()
+        rebuildWidgets()
     }
 
     companion object {
@@ -467,5 +673,21 @@ class ConfigScreen(
         private const val SCRIPT_ROW = 168
         private const val FONT_ROW = 190
         private const val TYPEWRITER_ROW = 212
+
+        private const val FILTER_ROWS = 7
+        private const val FILTER_SEARCH = 24
+        private const val FILTER_LIST_TOP = 48
+        private const val FILTER_ROW_HEIGHT = 22
+        private const val FILTER_BUTTON_HEIGHT = 18
+        private const val FILTER_PAGING = 232
+        private const val FILTER_ENABLE_WIDTH = 20
+        private const val FILTER_TYPE_WIDTH = 34
+        private const val FILTER_DELETE_WIDTH = 20
+        private const val FILTER_ADD_WIDTH = 20
+        private const val FILTER_BUTTONS_WIDTH = FILTER_ENABLE_WIDTH + FILTER_TYPE_WIDTH + FILTER_DELETE_WIDTH + 4
+
+        private const val ENABLED_KEY = "neko-translator.config.filter.enabled"
+        private const val DISABLED_KEY = "neko-translator.config.filter.disabled"
+        private const val DELETE_KEY = "neko-translator.config.filter.delete"
     }
 }

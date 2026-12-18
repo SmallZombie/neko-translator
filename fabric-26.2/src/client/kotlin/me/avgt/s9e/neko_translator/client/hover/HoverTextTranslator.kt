@@ -1,6 +1,7 @@
 package me.avgt.s9e.neko_translator.client.hover
 
 import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
@@ -38,7 +39,7 @@ class HoverTextTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return style
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true))
+            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
         }
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - shownAt > HOVER_GAP) {

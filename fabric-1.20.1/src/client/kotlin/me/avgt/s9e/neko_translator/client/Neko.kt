@@ -11,6 +11,7 @@ import me.avgt.s9e.neko_translator.client.chat.ChatTranslator
 import me.avgt.s9e.neko_translator.client.chat.SendTranslator
 import me.avgt.s9e.neko_translator.client.display.DisplayTranslator
 import me.avgt.s9e.neko_translator.client.entity.EntityNameTranslator
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.hover.HoverTextTranslator
 import me.avgt.s9e.neko_translator.client.hud.HudTextTranslator
 import me.avgt.s9e.neko_translator.client.item.ItemTranslator
@@ -100,7 +101,7 @@ object Neko {
         cache.load()
         http = OpenAiClient()
 
-        peers = PeerManager(config, FabricPeerTransport, { saveConfig() }, { Feed.error(it) }) { coordinator }
+        peers = PeerManager(config, FabricPeerTransport, { saveConfig() }, { Feed.error(it) }, { Filters.blocked(it) }) { coordinator }
         coordinator = TranslationCoordinator(
             config,
             cache,

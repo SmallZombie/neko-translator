@@ -18,7 +18,7 @@ class LineGroup(
     /** Filtered: manual request only */
     private val blocked: Boolean = false,
 ) {
-    enum class State { IDLE, TRANSLATING, DONE, FAILED }
+    enum class State { IDLE, TRANSLATING, DONE, FAILED, REJECTED }
 
     private val translations = arrayOfNulls<String>(payloads.size)
 
@@ -41,6 +41,7 @@ class LineGroup(
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
             State.FAILED -> retry(coordinator)
+            State.REJECTED -> start(coordinator, manual = true)
         }
     }
 
@@ -59,20 +60,26 @@ class LineGroup(
         state = State.TRANSLATING
         var remaining = indexes.size
         var failure: NekoText? = null
+        var rejection: NekoText? = null
 
         for (index in indexes) {
             coordinator.requestForChat(payloads[index]).whenComplete { result, _ ->
                 Minecraft.getInstance().execute {
                     when (result) {
                         is TranslationResult.Ok -> translations[index] = result.text
+                        is TranslationResult.Rejected -> if (rejection == null) rejection = result.message
                         is TranslationResult.Err -> if (failure == null) failure = result.message
                         null -> if (failure == null) failure = NekoText.of("neko-translator.error.translate_failed")
                     }
 
                     remaining--
                     if (remaining == 0) {
-                        val message = failure
-                        state = if (message == null) State.DONE else State.FAILED
+                        val message = rejection ?: failure
+                        state = when {
+                            rejection != null -> State.REJECTED
+                            message != null -> State.FAILED
+                            else -> State.DONE
+                        }
                         if (message != null) Feed.error(message)
                     }
                 }
@@ -99,6 +106,7 @@ class LineGroup(
             else -> ChatFormatting.GRAY
         }
         State.FAILED -> ChatFormatting.RED
+        State.REJECTED -> ChatFormatting.BLUE
         State.IDLE -> if (blocked) ChatFormatting.BLUE else ChatFormatting.GRAY
     }
 

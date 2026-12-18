@@ -269,6 +269,7 @@ class SignTranslator(
                 else -> ChatFormatting.GRAY
             }
             State.FAILED -> ChatFormatting.RED
+            State.REJECTED -> ChatFormatting.BLUE
             State.IDLE -> if (blocked) ChatFormatting.BLUE else ChatFormatting.GRAY
         })
 
@@ -281,6 +282,7 @@ class SignTranslator(
                     coordinator.forgetFailure(request, language)
                     start(coordinator, manual = true)
                 }
+                State.REJECTED -> start(coordinator, manual = true)
             }
         }
 
@@ -293,16 +295,26 @@ class SignTranslator(
             state = State.TRANSLATING
             coordinator.requestForChat(request).whenComplete { result, _ ->
                 Minecraft.getInstance().execute {
-                    if (result is TranslationResult.Ok) {
-                        val lines = result.text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
-                        for ((position, index) in active.withIndex()) {
-                            translations[index] = lines.getOrElse(position) { "" }
+                    when (result) {
+                        is TranslationResult.Ok -> {
+                            val lines = result.text.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+                            for ((position, index) in active.withIndex()) {
+                                translations[index] = lines.getOrElse(position) { "" }
+                            }
+                            state = State.DONE
                         }
-                        state = State.DONE
-                    } else {
-                        state = State.FAILED
-                        Feed.error((result as? TranslationResult.Err)?.message
-                            ?: NekoText.of("neko-translator.error.translate_failed"))
+                        is TranslationResult.Rejected -> {
+                            state = State.REJECTED
+                            Feed.error(result.message)
+                        }
+                        is TranslationResult.Err -> {
+                            state = State.FAILED
+                            Feed.error(result.message)
+                        }
+                        null -> {
+                            state = State.FAILED
+                            Feed.error(NekoText.of("neko-translator.error.translate_failed"))
+                        }
                     }
                 }
             }

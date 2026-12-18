@@ -110,6 +110,10 @@ class SendTranslator(
                         entry.state = State.FAILED
                         Feed.error(result.message)
                     }
+                    is TranslationResult.Rejected -> {
+                        entry.state = State.FAILED
+                        Feed.error(result.message)
+                    }
                     null -> {
                         entry.state = State.FAILED
                         Feed.error(NekoText.of("neko-translator.error.translate_failed"))

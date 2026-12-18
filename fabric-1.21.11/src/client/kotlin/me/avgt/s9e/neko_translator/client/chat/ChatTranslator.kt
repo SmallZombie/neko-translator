@@ -3,6 +3,7 @@ package me.avgt.s9e.neko_translator.client.chat
 import java.util.Optional
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.mixin.ChatComponentAccess
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.util.Feed
@@ -37,6 +38,7 @@ class ChatTranslator(
         val body: List<StyledSegment>,
         val rawText: String,
         val translateText: String,
+        val filtered: Boolean,
         var state: State = State.IDLE,
         var translation: String? = null,
         var showingOriginal: Boolean = false,
@@ -68,6 +70,7 @@ class ChatTranslator(
             body = parts.body,
             rawText = parts.raw,
             translateText = StyledText.payload(parts.body),
+            filtered = Filters.blocked(bodyText),
         )
 
         entries[entry.id] = entry
@@ -101,7 +104,7 @@ class ChatTranslator(
 
         entry.gui = gui
 
-        if (config.enabled && config.autoTranslate) {
+        if (config.enabled && config.autoTranslate && !entry.filtered) {
             start(entry)
         }
     }
@@ -228,9 +231,13 @@ class ChatTranslator(
 
     private fun marker(entry: Entry): Component {
         val color = when (entry.state) {
-            State.IDLE -> ChatFormatting.GRAY
+            State.IDLE -> if (entry.filtered) ChatFormatting.BLUE else ChatFormatting.GRAY
             State.TRANSLATING -> ChatFormatting.YELLOW
-            State.DONE -> if (entry.showingOriginal) ChatFormatting.GRAY else ChatFormatting.GREEN
+            State.DONE -> when {
+                !entry.showingOriginal -> ChatFormatting.GREEN
+                entry.filtered -> ChatFormatting.BLUE
+                else -> ChatFormatting.GRAY
+            }
             State.FAILED -> ChatFormatting.RED
         }
 

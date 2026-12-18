@@ -3,6 +3,7 @@ package me.avgt.s9e.neko_translator.client.book
 import java.util.WeakHashMap
 import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.util.Feed
 import me.avgt.s9e.neko_translator.common.config.NekoConfig
@@ -29,6 +30,7 @@ class BookTranslator(
         var state: State = State.IDLE
         var translation: String? = null
         var showingOriginal: Boolean = false
+        var filtered: Boolean = false
 
         /** Bumped on visible change; screen re-splits the page */
         var version: Int = 0
@@ -58,13 +60,14 @@ class BookTranslator(
         session.plain = plain
         session.segments = StyledText.flatten(original)
         session.payload = StyledText.payload(session.segments)
+        session.filtered = Filters.blocked(session.payload)
         session.state = State.IDLE
         session.translation = null
         session.showingOriginal = false
         session.version++
         session.generation++
 
-        if (config.enabled && config.autoTranslate) start(screen, session)
+        if (config.enabled && config.autoTranslate && !session.filtered) start(screen, session)
     }
 
     fun display(screen: BookViewScreen, original: Component): Component {
@@ -95,9 +98,13 @@ class BookTranslator(
     fun markerColor(screen: BookViewScreen): Int {
         val session = session(screen)
         return when (session.state) {
-            State.IDLE -> GRAY
+            State.IDLE -> if (session.filtered) BLUE else GRAY
             State.TRANSLATING -> YELLOW
-            State.DONE -> if (session.showingOriginal) GRAY else GREEN
+            State.DONE -> when {
+                !session.showingOriginal -> GREEN
+                session.filtered -> BLUE
+                else -> GRAY
+            }
             State.FAILED -> RED
         }
     }
@@ -142,6 +149,7 @@ class BookTranslator(
     }
 
     private companion object {
+        const val BLUE = 0xFF0000AA.toInt()
         const val GRAY = 0xFFAAAAAA.toInt()
         const val YELLOW = 0xFFFFFF55.toInt()
         const val GREEN = 0xFF55FF55.toInt()

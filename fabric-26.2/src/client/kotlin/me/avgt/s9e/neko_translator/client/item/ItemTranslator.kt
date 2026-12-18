@@ -15,6 +15,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.client.gui.screens.inventory.MerchantScreen
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.MerchantMenu
@@ -94,7 +95,7 @@ class ItemTranslator(
             return lines
         }
 
-        val parsed = parse(lines, language())
+        val parsed = parse(lines, stack, language())
         if (!parsed.hasWork) return lines
 
         val channel = if (hover) stack else hoveredSlot() ?: stack
@@ -263,10 +264,13 @@ class ItemTranslator(
         LineGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.blocked)
     }
 
-    private fun parse(components: List<Component>, language: String): Parsed {
+    private fun parse(components: List<Component>, stack: ItemStack, language: String): Parsed {
         val skipLocalized = language == LanguageKeys.clientLanguage()
+        val itemId = BuiltInRegistries.ITEM.getKey(stack.item).toString()
         val lines = components.map { component ->
-            Line(component, StyledText.flatten(component), !skipLocalized || LanguageKeys.hasForeignText(component), language)
+            val needsTranslation = (!skipLocalized || LanguageKeys.hasForeignText(component)) &&
+                component.string != itemId
+            Line(component, StyledText.flatten(component), needsTranslation, language)
         }
         val payloads = lines.map { it.payload }
         val blocked = Filters.blocked(payloads.joinToString(" "))
@@ -287,7 +291,7 @@ class ItemTranslator(
             }
         }
 
-        val parsed = withoutDecoration { parse(Screen.getTooltipFromItem(minecraft, stack), language) }
+        val parsed = withoutDecoration { parse(Screen.getTooltipFromItem(minecraft, stack), stack, language) }
         if (snapshots.size >= MAX_SNAPSHOTS) snapshots.clear()
         return Snapshot(parsed, advanced, language, generation, config.scriptSkip, config.filtersRevision)
             .also { snapshots[stack] = it }

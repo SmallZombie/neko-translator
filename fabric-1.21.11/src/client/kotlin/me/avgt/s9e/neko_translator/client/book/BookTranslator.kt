@@ -20,7 +20,7 @@ class BookTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    enum class State { IDLE, TRANSLATING, DONE, FAILED }
+    enum class State { IDLE, TRANSLATING, DONE, FAILED, REJECTED }
 
     private class Session {
         var page: Int = -1
@@ -82,7 +82,7 @@ class BookTranslator(
     fun click(screen: BookViewScreen) {
         val session = session(screen)
         when (session.state) {
-            State.IDLE -> start(screen, session)
+            State.IDLE, State.REJECTED -> start(screen, session)
             State.DONE -> {
                 session.showingOriginal = !session.showingOriginal
                 session.version++
@@ -106,6 +106,7 @@ class BookTranslator(
                 else -> GRAY
             }
             State.FAILED -> RED
+            State.REJECTED -> BLUE
         }
     }
 
@@ -130,6 +131,11 @@ class BookTranslator(
                     is TranslationResult.Ok -> {
                         session.translation = result.text
                         session.state = State.DONE
+                    }
+
+                    is TranslationResult.Rejected -> {
+                        session.state = State.REJECTED
+                        Feed.error(result.message)
                     }
 
                     is TranslationResult.Err -> {

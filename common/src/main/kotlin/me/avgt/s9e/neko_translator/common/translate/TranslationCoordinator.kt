@@ -158,6 +158,7 @@ class TranslationCoordinator(
             when (result) {
                 is TranslationResult.Ok -> remember(key, result.text)
                 is TranslationResult.Err -> failures[key] = Failure(System.currentTimeMillis() + FAILURE_TTL_MILLIS, result.message)
+                is TranslationResult.Rejected -> Unit
             }
 
             promise.complete(result)

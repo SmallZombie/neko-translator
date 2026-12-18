@@ -21,7 +21,7 @@ class PeerManager(
     private val transport: PeerTransport,
     private val onConfigChanged: () -> Unit,
     private val onLocalError: (NekoText) -> Unit,
-    private val isFiltered: (String) -> Boolean = { false },
+    private val isFiltered: (String) -> Boolean,
     private val coordinator: () -> TranslationCoordinator,
 ) {
     private val tokens = AtomicLong(1)
@@ -160,6 +160,7 @@ class PeerManager(
                     onLocalError(NekoText.of("neko-translator.error.serve", nameOf(from), result.message))
                     reply(from, token, ok = false, text = null, denied = false)
                 }
+                is TranslationResult.Rejected -> reply(from, token, ok = false, text = null, denied = false)
                 null -> reply(from, token, ok = false, text = null, denied = false)
             }
         }

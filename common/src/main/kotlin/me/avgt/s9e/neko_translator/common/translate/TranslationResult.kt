@@ -6,8 +6,8 @@ sealed class TranslationResult {
     data class Ok(val text: String) : TranslationResult()
 
     /** Safe to show to local player */
-    open class Err(val message: NekoText) : TranslationResult()
+    data class Err(val message: NekoText) : TranslationResult()
 
     /** Terminal policy rejection; do not auto-retry */
-    class Rejected(message: NekoText) : Err(message)
+    class Rejected(val message: NekoText) : TranslationResult()
 }

@@ -2,6 +2,7 @@ package me.avgt.s9e.neko_translator.client.entity
 
 import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
+import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
@@ -113,7 +114,7 @@ class EntityNameTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true))
+            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
         }
         return Unit(entry, segments)
     }

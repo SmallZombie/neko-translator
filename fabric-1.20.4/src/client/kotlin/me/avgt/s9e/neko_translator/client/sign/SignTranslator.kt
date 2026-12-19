@@ -5,6 +5,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
+import me.avgt.s9e.neko_translator.client.player.PlayerNames
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
 import me.avgt.s9e.neko_translator.client.translate.LineGroup.State
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
@@ -56,6 +57,7 @@ class SignTranslator(
         val generation: Int,
         val scriptSkip: Boolean,
         val filters: Int,
+        val players: Int,
         val parsed: Parsed,
     )
 
@@ -199,21 +201,17 @@ class SignTranslator(
     }
 
     private fun entryOf(parsed: Parsed): SignGroup = entries.getOrPut(parsed.key) {
-        SignGroup(
-            parsed.payloads,
-            BooleanArray(parsed.lines.size) { parsed.lines[it].requestable },
-            parsed.language,
-            parsed.blocked,
-        )
+        SignGroup(parsed.payloads, parsed.language, parsed.blocked)
     }
 
     private fun parse(signText: SignText, filtered: Boolean): Parsed {
         val language = language()
         val generation = LanguageKeys.generation
+        val players = PlayerNames.currentGeneration()
 
         parsed[signText]?.let {
             if (it.filtered == filtered && it.parsed.language == language && it.generation == generation &&
-                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision
+                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision && it.players == players
             ) {
                 return it.parsed
             }
@@ -228,12 +226,13 @@ class SignTranslator(
         val result = Parsed(lines, payloads, blocked, LineGroup.key(language, payloads), language)
 
         if (parsed.size >= MAX_PARSED) parsed.clear()
-        parsed[signText] = Cached(filtered, generation, config.scriptSkip, config.filtersRevision, result)
+        parsed[signText] = Cached(filtered, generation, config.scriptSkip, config.filtersRevision, players, result)
         return result
     }
 
     /** null: show original */
     private fun translated(entry: SignGroup?, line: Line, index: Int): Component? {
+        if (!line.requestable) return null
         val text = entry?.translation(index) ?: return null
 
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))
@@ -241,7 +240,6 @@ class SignTranslator(
 
     private class SignGroup(
         private val payloads: List<String>,
-        private val requestable: BooleanArray,
         private val language: String,
         private val blocked: Boolean,
     ) {
@@ -257,7 +255,7 @@ class SignTranslator(
         private var showingOriginal = false
 
         fun translation(index: Int): String? {
-            if (state != State.DONE || showingOriginal || !requestable[index]) return null
+            if (state != State.DONE || showingOriginal) return null
             return translations[index]
         }
 

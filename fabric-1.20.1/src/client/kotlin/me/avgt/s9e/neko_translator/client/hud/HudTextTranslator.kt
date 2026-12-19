@@ -101,7 +101,7 @@ class HudTextTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
+            LineGroup(listOf(payload), Filters.blocked(payload))
         }
         return Unit(entry, segments)
     }

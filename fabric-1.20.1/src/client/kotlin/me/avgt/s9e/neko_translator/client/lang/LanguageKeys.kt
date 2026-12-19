@@ -1,5 +1,6 @@
 package me.avgt.s9e.neko_translator.client.lang
 
+import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.common.log.NekoLog
 import net.fabricmc.loader.api.FabricLoader
 import net.minecraft.client.Minecraft
@@ -70,13 +71,13 @@ object LanguageKeys {
                 }
             }
 
-            is LiteralContents -> if (contents.text().any { it.isLetter() }) return true
+            is LiteralContents -> if (StyledText.clean(contents.text()).isNotEmpty()) return true
 
             // empty component has no text; judge children
             ComponentContents.EMPTY -> Unit
 
             // score/selector/keybind/NBT text isn't localized
-            else -> if (component.string.any { it.isLetter() }) return true
+            else -> if (StyledText.clean(component.string).isNotEmpty()) return true
         }
 
         for (sibling in component.siblings) {

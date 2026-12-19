@@ -6,6 +6,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
 import me.avgt.s9e.neko_translator.client.mixin.AbstractContainerScreenAccess
+import me.avgt.s9e.neko_translator.client.player.PlayerNames
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
@@ -39,7 +40,8 @@ class ItemTranslator(
     }
 
     private class Parsed(val lines: List<Line>, val payloads: List<String>, val blocked: Boolean, val key: String) {
-        val hasWork: Boolean = lines.any { it.requestable }
+        val requestable: BooleanArray = BooleanArray(lines.size) { lines[it].requestable }
+        val hasWork: Boolean = requestable.any { it }
     }
 
     private class Snapshot(
@@ -49,6 +51,7 @@ class ItemTranslator(
         val generation: Int,
         val scriptSkip: Boolean,
         val filters: Int,
+        val players: Int,
     )
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
@@ -117,11 +120,11 @@ class ItemTranslator(
         // tooltips can't be clicked: retry on next hover
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - hoverAt > HOVER_GAP) {
-            entry.toggle(coordinator)
+            entry.toggle(coordinator, parsed.requestable)
         }
         hoverAt = now
 
-        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator, requestable = parsed.requestable)
         return entry
     }
 
@@ -178,7 +181,7 @@ class ItemTranslator(
         if (!parsed.hasWork) return false
 
         typewriter.allow(slot, parsed.payloads, manual = true)
-        entryOf(parsed).toggle(coordinator)
+        entryOf(parsed).toggle(coordinator, parsed.requestable)
         return true
     }
 
@@ -225,7 +228,7 @@ class ItemTranslator(
         if (channel != null && !typewriter.allow(channel, parsed.payloads)) return
 
         val entry = entryOf(parsed)
-        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+        if (entry.state == LineGroup.State.IDLE) entry.start(coordinator, requestable = parsed.requestable)
     }
 
     private fun clearHover() {
@@ -261,7 +264,7 @@ class ItemTranslator(
     }
 
     private fun entryOf(parsed: Parsed): LineGroup = entries.getOrPut(parsed.key) {
-        LineGroup(parsed.payloads, BooleanArray(parsed.lines.size) { parsed.lines[it].requestable }, parsed.blocked)
+        LineGroup(parsed.payloads, parsed.blocked)
     }
 
     private fun parse(components: List<Component>, stack: ItemStack, language: String): Parsed {
@@ -282,10 +285,12 @@ class ItemTranslator(
         val advanced = minecraft.options.advancedItemTooltips
         val language = language()
         val generation = LanguageKeys.generation
+        val players = PlayerNames.currentGeneration()
 
         snapshots[stack]?.let {
             if (it.advanced == advanced && it.language == language && it.generation == generation &&
-                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision
+                it.scriptSkip == config.scriptSkip && it.filters == config.filtersRevision &&
+                it.players == players
             ) {
                 return it
             }
@@ -293,7 +298,7 @@ class ItemTranslator(
 
         val parsed = withoutDecoration { parse(Screen.getTooltipFromItem(minecraft, stack), stack, language) }
         if (snapshots.size >= MAX_SNAPSHOTS) snapshots.clear()
-        return Snapshot(parsed, advanced, language, generation, config.scriptSkip, config.filtersRevision)
+        return Snapshot(parsed, advanced, language, generation, config.scriptSkip, config.filtersRevision, players)
             .also { snapshots[stack] = it }
     }
 
@@ -309,6 +314,7 @@ class ItemTranslator(
 
     /** null: show original */
     private fun translated(entry: LineGroup?, line: Line, index: Int): Component? {
+        if (!line.requestable) return null
         val text = entry?.translation(index) ?: return null
 
         return StyledText.rebuild(text, line.segments) ?: Component.literal(StyledText.stripMarkers(text))

@@ -57,8 +57,8 @@ class ScoreboardTranslator(
         if (!parsed.hasWork) return false
         if (!typewriter.allow(objective, parsed.payloads)) return false
 
-        val group = groups.getOrPut(parsed.key) { LineGroup(parsed.payloads, parsed.requestable) }
-        if (group.state == LineGroup.State.IDLE) group.start(coordinator)
+        val group = groups.getOrPut(parsed.key) { LineGroup(parsed.payloads) }
+        if (group.state == LineGroup.State.IDLE) group.start(coordinator, requestable = parsed.requestable)
 
         draw(graphics, parsed, group)
         return true
@@ -140,6 +140,7 @@ class ScoreboardTranslator(
     }
 
     private fun show(text: Text, group: LineGroup, index: Int): Component {
+        if (!text.requestable) return text.component
         val translated = group.translation(index) ?: return text.component
 
         return StyledText.rebuild(translated, text.segments)

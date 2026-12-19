@@ -3,12 +3,14 @@ package me.avgt.s9e.neko_translator.client
 import me.avgt.s9e.neko_translator.client.command.NekoCommands
 import me.avgt.s9e.neko_translator.client.gui.NekoScreens
 import me.avgt.s9e.neko_translator.client.hud.HudTextTranslator
+import me.avgt.s9e.neko_translator.client.player.PlayerNames
 import me.avgt.s9e.neko_translator.net.RelayPayloads
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 import net.minecraft.advancements.DisplayInfo
 import net.minecraft.client.KeyMapping
@@ -99,6 +101,9 @@ object NekoTranslatorClient : ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(RelayPayloads.Failed.TYPE) { payload, _ ->
             Neko.peers.handleRelayFailure(payload.token())
         }
+
+        ClientPlayConnectionEvents.JOIN.register { _, _, _ -> PlayerNames.refresh() }
+        ClientPlayConnectionEvents.DISCONNECT.register { _, _ -> PlayerNames.clear() }
 
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ -> NekoCommands.register(dispatcher) }
 

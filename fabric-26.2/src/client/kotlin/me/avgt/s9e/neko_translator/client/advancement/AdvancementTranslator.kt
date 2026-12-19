@@ -20,7 +20,12 @@ class AdvancementTranslator(
     private val coordinator: TranslationCoordinator,
     private val language: () -> String,
 ) {
-    private class Unit(val entry: LineGroup, val title: List<StyledSegment>, val description: List<StyledSegment>)
+    private class Unit(
+        val entry: LineGroup,
+        val title: List<StyledSegment>,
+        val description: List<StyledSegment>,
+        val requestable: BooleanArray? = null,
+    )
 
     private val entries = object : LinkedHashMap<String, LineGroup>() {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, LineGroup>): Boolean =
@@ -39,7 +44,7 @@ class AdvancementTranslator(
 
     fun title(component: Component, channel: Any): Component {
         val unit = unitOf(component, channel) ?: return component
-        if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator)
+        if (unit.entry.state == LineGroup.State.IDLE) unit.entry.start(coordinator, requestable = unit.requestable)
         return decorated(component, unit, 0)
     }
 
@@ -53,8 +58,10 @@ class AdvancementTranslator(
 
         if (config.autoTranslate) {
             // retry a failed tooltip after 1s off-screen
-            if (entry.state == LineGroup.State.FAILED && now - hoveredAt > RETRY_GAP) entry.toggle(coordinator)
-            if (entry.state == LineGroup.State.IDLE) entry.start(coordinator)
+            if (entry.state == LineGroup.State.FAILED && now - hoveredAt > RETRY_GAP) {
+                entry.toggle(coordinator, unit.requestable)
+            }
+            if (entry.state == LineGroup.State.IDLE) entry.start(coordinator, requestable = unit.requestable)
         }
 
         hoveredAt = now
@@ -64,7 +71,7 @@ class AdvancementTranslator(
         if (!config.enabled || !config.translateAdvancements) return false
         val display = hovered ?: return false
         val unit = unitOf(display, manual = true) ?: return false
-        unit.entry.toggle(coordinator)
+        unit.entry.toggle(coordinator, unit.requestable)
         return true
     }
 
@@ -90,7 +97,7 @@ class AdvancementTranslator(
             return true
         }
 
-        val translated = unit.entry.translation(1) ?: return false
+        val translated = translated(unit, 1) ?: return false
         val body = StyledText.rebuild(translated, unit.description)
             ?: Component.literal(StyledText.stripMarkers(translated))
         val lines = font.split(body, width - DESCRIPTION_PADDING)
@@ -123,9 +130,9 @@ class AdvancementTranslator(
         if (!requestable.any { it }) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, payloads)) {
-            LineGroup(payloads, requestable, Filters.blocked("$titlePayload $descriptionPayload"))
+            LineGroup(payloads, Filters.blocked("$titlePayload $descriptionPayload"))
         }
-        return Unit(entry, titleSegments, descriptionSegments)
+        return Unit(entry, titleSegments, descriptionSegments, requestable)
     }
 
     private fun unitOf(component: Component, channel: Any): Unit? {
@@ -142,13 +149,13 @@ class AdvancementTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return null
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
+            LineGroup(listOf(payload), Filters.blocked(payload))
         }
         return Unit(entry, segments, emptyList())
     }
 
     private fun decorated(component: Component, unit: Unit, index: Int): Component {
-        val translated = unit.entry.translation(index)
+        val translated = translated(unit, index)
         val body = if (translated == null) {
             component
         } else {
@@ -157,6 +164,11 @@ class AdvancementTranslator(
         }
 
         return body.copy().append(Component.literal(" ")).append(unit.entry.marker())
+    }
+
+    private fun translated(unit: Unit, index: Int): String? {
+        if (unit.requestable?.get(index) == false) return null
+        return unit.entry.translation(index)
     }
 
     private companion object {

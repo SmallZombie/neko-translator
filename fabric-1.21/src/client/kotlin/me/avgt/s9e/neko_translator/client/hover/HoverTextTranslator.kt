@@ -39,7 +39,7 @@ class HoverTextTranslator(
         if (ScriptSkip.shouldSkip(payload, language)) return style
 
         val entry = entries.getOrPut(LineGroup.key(language, listOf(payload))) {
-            LineGroup(listOf(payload), booleanArrayOf(true), Filters.blocked(payload))
+            LineGroup(listOf(payload), Filters.blocked(payload))
         }
         val now = System.currentTimeMillis()
         if (entry.state == LineGroup.State.FAILED && now - shownAt > HOVER_GAP) {

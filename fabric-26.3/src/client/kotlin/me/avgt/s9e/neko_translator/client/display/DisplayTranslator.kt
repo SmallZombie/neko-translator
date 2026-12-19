@@ -6,6 +6,7 @@ import me.avgt.s9e.neko_translator.client.chat.StyledSegment
 import me.avgt.s9e.neko_translator.client.chat.StyledText
 import me.avgt.s9e.neko_translator.client.filter.Filters
 import me.avgt.s9e.neko_translator.client.lang.LanguageKeys
+import me.avgt.s9e.neko_translator.client.player.PlayerNames
 import me.avgt.s9e.neko_translator.client.translate.LineGroup
 import me.avgt.s9e.neko_translator.client.translate.ScriptSkip
 import me.avgt.s9e.neko_translator.client.translate.TypewriterGate
@@ -30,6 +31,7 @@ class DisplayTranslator(
         var group: LineGroup? = null
         var info: Display.TextDisplay.CachedInfo? = null
         var infoText: String? = null
+        var players: Int = -1
     }
 
     private val entries = WeakHashMap<Display.TextDisplay, Entry>()
@@ -63,9 +65,10 @@ class DisplayTranslator(
     /** Parsed per display; starts when first drawn in range */
     private fun entryOf(entity: Display.TextDisplay): Entry? {
         val source = entity.textRenderState() ?: return null
+        val players = PlayerNames.currentGeneration()
 
         val cached = entries[entity]
-        if (cached != null && cached.source === source) {
+        if (cached != null && cached.source === source && cached.players == players) {
             resolve(entity, cached)
             return cached
         }
@@ -73,6 +76,7 @@ class DisplayTranslator(
 
         val entry = cached ?: Entry().also { entries[entity] = it }
         entry.source = source
+        entry.players = players
         entry.lineWidth = source.lineWidth()
         entry.segments = StyledText.flatten(source.text())
         entry.payload = StyledText.payload(entry.segments)
@@ -105,7 +109,7 @@ class DisplayTranslator(
         }
 
         val group = entry.group ?: groups.getOrPut(entry.key) {
-            LineGroup(listOf(entry.payload), booleanArrayOf(true))
+            LineGroup(listOf(entry.payload))
         }
         entry.group = group
         if (group.state == LineGroup.State.IDLE) group.start(coordinator)

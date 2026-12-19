@@ -13,6 +13,7 @@
 		"ChatComponentMixin",
 		"ChatScreenAccess",
 		"ChatScreenMixin",
+		"ClientPacketListenerMixin",
 		"EntityRendererMixin",
 		"HoverTooltipMixin",
 		"HudMixin",

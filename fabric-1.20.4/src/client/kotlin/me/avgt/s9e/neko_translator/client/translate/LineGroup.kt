@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Style
 /** Multi-line unit: one [T], per-line requests */
 class LineGroup(
     private val payloads: List<String>,
-    private val requestable: BooleanArray,
     /** Filtered: manual request only */
     private val blocked: Boolean = false,
 ) {
@@ -31,24 +30,23 @@ class LineGroup(
     /** null: show original */
     fun translation(index: Int): String? {
         if (state != State.DONE || showingOriginal) return null
-        if (!requestable[index]) return null
         return translations[index]?.takeIf { it.isNotBlank() }
     }
 
-    fun toggle(coordinator: TranslationCoordinator) {
+    fun toggle(coordinator: TranslationCoordinator, requestable: BooleanArray? = null) {
         when (state) {
-            State.IDLE -> start(coordinator, manual = true)
+            State.IDLE -> start(coordinator, manual = true, requestable = requestable)
             State.TRANSLATING -> Unit
             State.DONE -> showingOriginal = !showingOriginal
-            State.FAILED -> retry(coordinator)
-            State.REJECTED -> start(coordinator, manual = true)
+            State.FAILED -> retry(coordinator, requestable)
+            State.REJECTED -> start(coordinator, manual = true, requestable = requestable)
         }
     }
 
-    fun start(coordinator: TranslationCoordinator, manual: Boolean = false) {
+    fun start(coordinator: TranslationCoordinator, manual: Boolean = false, requestable: BooleanArray? = null) {
         if (blocked && !manual) return
 
-        val indexes = requestable.indices.filter { requestable[it] }
+        val indexes = payloads.indices.filter { requestable == null || requestable[it] }
         translations.fill(null)
         showingOriginal = false
 
@@ -91,11 +89,11 @@ class LineGroup(
 
     fun markerStyle(): Style = Style.EMPTY.withColor(color())
 
-    private fun retry(coordinator: TranslationCoordinator) {
-        for (index in requestable.indices) {
-            if (requestable[index]) coordinator.forgetFailure(payloads[index])
+    private fun retry(coordinator: TranslationCoordinator, requestable: BooleanArray?) {
+        for (index in payloads.indices) {
+            if (requestable == null || requestable[index]) coordinator.forgetFailure(payloads[index])
         }
-        start(coordinator, manual = true)
+        start(coordinator, manual = true, requestable = requestable)
     }
 
     private fun color(): ChatFormatting = when (state) {
@@ -120,7 +118,6 @@ class LineGroup(
         fun idleMarker(blocked: Boolean = false): Component =
             Component.literal(MARKER).withStyle(if (blocked) BLOCKED_STYLE else IDLE_STYLE)
 
-        /** Key: generation + filters + language + lines */
         fun key(language: String, payloads: List<String>): String = buildString {
             append(LanguageKeys.generation)
             append('\u0000')

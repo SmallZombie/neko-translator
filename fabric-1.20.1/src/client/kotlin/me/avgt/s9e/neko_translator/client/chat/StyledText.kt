@@ -1,5 +1,6 @@
 package me.avgt.s9e.neko_translator.client.chat
 
+import me.avgt.s9e.neko_translator.client.player.PlayerNames
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.Style
 
@@ -51,12 +52,30 @@ object StyledText {
         }
     }
 
-    /** Formatting codes don't count as text */
+    /** Letters only; detection copy, never render/send */
+    fun clean(payload: String): String {
+        val visible = PlayerNames.withoutNames(plain(payload))
+        return buildString(visible.length) {
+            var index = 0
+            while (index < visible.length) {
+                val codePoint = visible.codePointAt(index)
+                if (Character.isLetter(codePoint)) appendCodePoint(codePoint)
+                index += Character.charCount(codePoint)
+            }
+        }
+    }
+
     fun isTranslatable(payload: String): Boolean {
-        val text = plain(payload).trim()
-        if (text.length <= 1) return false
-        if (text.none { it.isLetter() }) return false
-        return text.any { it != text[0] }
+        val text = clean(payload)
+        if (text.isEmpty()) return false
+        val first = text.codePointAt(0)
+        var index = Character.charCount(first)
+        while (index < text.length) {
+            val codePoint = text.codePointAt(index)
+            if (codePoint != first) return true
+            index += Character.charCount(codePoint)
+        }
+        return false
     }
 
     fun toComponent(segments: List<StyledSegment>): Component {

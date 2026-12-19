@@ -43,6 +43,7 @@ class DialogTranslator(
         var index: Int = -1
 
         fun shown(group: LineGroup): Component {
+            if (!requestable) return original
             val translated = group.translation(index) ?: return original
             return StyledText.rebuild(translated, segments)
                 ?: Component.literal(StyledText.stripMarkers(translated))
@@ -68,7 +69,12 @@ class DialogTranslator(
         fun changed(): Boolean = current() !== applied
     }
 
-    private class Session(val group: LineGroup, val entries: List<Entry>, val button: Button) {
+    private class Session(
+        val group: LineGroup,
+        val entries: List<Entry>,
+        val button: Button,
+        val requestable: BooleanArray,
+    ) {
         var state: LineGroup.State = group.state
         var showingOriginal: Boolean = group.showingOriginal
         var showingTranslation: Boolean = false
@@ -93,10 +99,11 @@ class DialogTranslator(
             return
         }
 
-        val group = LineGroup(parts.map { it.payload }, BooleanArray(parts.size) { parts[it].requestable })
-        sessions[screen] = Session(group, entries, button)
+        val requestable = BooleanArray(parts.size) { parts[it].requestable }
+        val group = LineGroup(parts.map { it.payload })
+        sessions[screen] = Session(group, entries, button, requestable)
 
-        if (config.autoTranslate) group.start(coordinator)
+        if (config.autoTranslate) group.start(coordinator, requestable = requestable)
     }
 
     fun onFrame(screen: DialogScreen<*>) {
@@ -131,7 +138,7 @@ class DialogTranslator(
 
     fun click(screen: DialogScreen<*>) {
         if (!config.enabled) return
-        sessions[screen]?.group?.toggle(coordinator)
+        sessions[screen]?.let { it.group.toggle(coordinator, it.requestable) }
     }
 
     /** Widget order; scroll content needs recursion */

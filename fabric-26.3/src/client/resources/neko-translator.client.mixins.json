@@ -14,6 +14,7 @@
 		"ChatComponentAccess",
 		"ChatComponentMixin",
 		"ChatScreenMixin",
+		"ClientPacketListenerMixin",
 		"CheckboxAccess",
 		"CycleButtonAccess",
 		"DebugScreenEntriesMixin",

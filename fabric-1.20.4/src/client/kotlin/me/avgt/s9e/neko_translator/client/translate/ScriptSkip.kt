@@ -108,13 +108,14 @@ object ScriptSkip {
         if (!Neko.config.scriptSkip) return false
         val spec = SPECS[language] ?: return false
 
-        val visible = StyledText.plain(text)
-        val letters = visible.filter { it.isLetter() }
+        val letters = StyledText.clean(text).codePoints().toArray()
         if (letters.isEmpty()) return false
-        if (spec.required.isNotEmpty() && letters.none { c -> spec.required.any { c.code in it } }) return false
-        if (spec.forbidden.isNotEmpty() && visible.any { it in spec.forbidden }) return false
+        if (spec.required.isNotEmpty() && letters.none { cp -> spec.required.any { cp in it } }) return false
+        if (spec.forbidden.isNotEmpty() && letters.any { it <= Char.MAX_VALUE.code && it.toChar() in spec.forbidden }) {
+            return false
+        }
 
-        val hits = letters.count { c -> spec.ranges.any { c.code in it } }
-        return hits * 100 >= letters.length * 90
+        val hits = letters.count { cp -> spec.ranges.any { cp in it } }
+        return hits * 100 >= letters.size * 90
     }
 }

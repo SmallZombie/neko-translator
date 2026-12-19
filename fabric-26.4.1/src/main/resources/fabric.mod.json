@@ -1,0 +1,52 @@
+{
+	"schemaVersion": 1,
+	"id": "neko-translator",
+	"version": "${version}",
+	"name": "Neko Translator",
+	"description": "${description}",
+	"authors": [
+		"SmallZombie"
+	],
+	"contact": {
+		"homepage": "https://modrinth.com/mod/neko-translator",
+		"issues": "https://github.com/SmallZombie/neko-translator/issues",
+		"sources": "https://github.com/SmallZombie/neko-translator"
+	},
+	"license": "GPL-3.0",
+	"icon": "assets/neko-translator/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			{
+				"value": "me.avgt.s9e.neko_translator.NekoTranslator",
+				"adapter": "kotlin"
+			}
+		],
+		"client": [
+			{
+				"value": "me.avgt.s9e.neko_translator.client.NekoTranslatorClient",
+				"adapter": "kotlin"
+			}
+		],
+		"modmenu": [
+			"me.avgt.s9e.neko_translator.client.compat.ModMenuIntegration"
+		]
+	},
+	"mixins": [
+		"neko-translator.mixins.json",
+		{
+			"config": "neko-translator.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.4.1",
+		"java": ">=25",
+		"fabric-api": "*",
+		"fabric-language-kotlin": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}
